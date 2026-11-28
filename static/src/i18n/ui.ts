@@ -308,6 +308,7 @@ export const ui = {
         toolDemos: 'micro-demos: a lógica real de cada ferramenta com um vetor conhecido, carregada na primeira',
         netCounter: 'contador de pedidos: Resource Timing, ao vivo',
         radarScope: 'radar: canvas 2D, carregado depois de chegarem os dados',
+        constellation: 'constelação: SVG gerado no build, ligações desenhadas com o scroll (CSS), 0 KB de biblioteca',
         homelab: 'cena 3D: three.js, só depois do clique',
         globe: 'globo: canvas 2D, carregado quando aparece',
         video: 'vídeo: MP4 sem som, preload="none"',
@@ -753,6 +754,7 @@ export const ui = {
       firewall: 'firewall',
     },
     projects: {
+      constellationCaption: 'Como os projetos se ligam de facto: o sensor alimenta o resumo deste site, o star-organizer gera o catálogo dos Links, o homelab fica à parte. Clica num projeto para o abrir.',
       title: 'Projetos',
       intro: 'Projetos pessoais de segurança e infraestrutura. Cada um explica o que faz, como está montado e porquê.',
       repo: 'código',
@@ -1578,6 +1580,7 @@ export const ui = {
         toolDemos: 'micro-demos: each tool\'s real logic on a known vector, loaded on the first one',
         netCounter: 'request counter: Resource Timing, live',
         radarScope: 'radar: 2D canvas, loaded after the data arrives',
+        constellation: 'constellation: SVG built at build time, links drawn on scroll (CSS), 0 KB of library',
         homelab: '3D scene: three.js, only after the click',
         globe: 'globe: 2D canvas, loaded when it appears',
         video: 'video: silent MP4, preload="none"',
@@ -2012,6 +2015,7 @@ export const ui = {
       firewall: 'firewall',
     },
     projects: {
+      constellationCaption: 'How the projects really connect: the sensor feeds this site\'s summary, star-organizer builds the Links catalog, the homelab stays apart. Click a project to open it.',
       title: 'Projects',
       intro: 'Personal security and infrastructure projects. Each one explains what it does, how it’s built and why.',
       repo: 'code',

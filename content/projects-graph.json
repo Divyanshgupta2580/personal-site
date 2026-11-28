@@ -1,0 +1,87 @@
+{
+  "$comment": "Constellation on /projetos/: how the projects really connect, only with flows documented elsewhere (docs/intel-sync.md, docs/catalog-sync.md, content/projects/*). Nodes with a `project` key are the projects (content/projects/{pt,en}/<slug>.md); the others are external sources. Positions are in the SVG's 780x330 viewBox. Validated by static/test/projects-graph.test.mjs.",
+  "nodes": [
+    {
+      "id": "internet",
+      "x": 140,
+      "y": 60,
+      "label": {
+        "pt": "Internet: scanners e bots",
+        "en": "Internet: scanners and bots"
+      }
+    },
+    {
+      "id": "threat-intel",
+      "project": "threat-intel",
+      "x": 320,
+      "y": 110
+    },
+    {
+      "id": "este-site",
+      "project": "este-site",
+      "x": 540,
+      "y": 180
+    },
+    {
+      "id": "github",
+      "x": 140,
+      "y": 270,
+      "label": {
+        "pt": "As minhas estrelas no GitHub",
+        "en": "My GitHub stars"
+      }
+    },
+    {
+      "id": "star-organizer",
+      "project": "star-organizer",
+      "x": 320,
+      "y": 255
+    },
+    {
+      "id": "homelab",
+      "project": "homelab",
+      "x": 650,
+      "y": 60
+    }
+  ],
+  "edges": [
+    {
+      "from": "internet",
+      "to": "threat-intel",
+      "label": {
+        "pt": "atacam o sensor",
+        "en": "hit the sensor"
+      }
+    },
+    {
+      "from": "threat-intel",
+      "to": "este-site",
+      "label": {
+        "pt": "resumo agregado, lido a cada 6 h",
+        "en": "aggregate summary, read every 6 h"
+      }
+    },
+    {
+      "from": "github",
+      "to": "star-organizer",
+      "label": {
+        "pt": "estrelas, pela API do GitHub",
+        "en": "stars, via the GitHub API"
+      }
+    },
+    {
+      "from": "star-organizer",
+      "to": "este-site",
+      "label": {
+        "pt": "catálogo dos Links, por PR de um bot",
+        "en": "the Links catalog, via a bot PR"
+      }
+    }
+  ],
+  "apart": {
+    "homelab": {
+      "pt": "à parte: a rede de casa",
+      "en": "apart: the home network"
+    }
+  }
+}
