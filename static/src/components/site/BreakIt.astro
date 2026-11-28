@@ -1,0 +1,251 @@
+---
+/**
+ * "Tenta partir isto" (Provas): ataques clássicos tentados contra a própria
+ * página, no browser de quem visita, e o browser a travá-los em direto — com
+ * a diretiva da CSP ou o Trusted Types que o fez.
+ *
+ * Segurança das tentativas:
+ * - só correm se o HEAD à própria página trouxer a CSP do site
+ *   (cspEnforced): sem ela, algumas fariam pedidos para fora;
+ * - o alvo externo é sempre https://example.com/ (IANA), nunca uma CDN real;
+ * - os efeitos são inofensivos (uma variável global, um contorno) e o que se
+ *   cria (iframe, <base>, div) é removido logo a seguir.
+ * As violações deliberadas aparecem no contador do raio-X: é esse o ponto.
+ * Lógica pura em scripts/break-it.js.
+ */
+import type { Lang } from '../../config';
+import { t } from '../../i18n/ui';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const ev = t(lang).evidence;
+const attacks = Object.entries(ev.breakAttacks) as [string, string][];
+const strings = {
+  blocked: ev.breakBlocked, ran: ev.breakRan, unknown: ev.breakUnknown,
+  summary: ev.breakSummary, disabled: ev.breakDisabled, pending: ev.breakPending,
+};
+---
+
+<section aria-labelledby="h-break" id="break-it" data-strings={JSON.stringify(strings)} data-xray="breakIt">
+  <div class="section-title"><h2 id="h-break">{ev.breakTitle}</h2></div>
+  <p class="arch-body">{ev.breakIntro}</p>
+  <noscript><p class="note">{ev.breakDisabled}</p></noscript>
+  <div class="bk" hidden>
+    <p class="bk-actions">
+      <button type="button" class="btn small" data-bk-all>{ev.breakAll}</button>
+      <span class="bk-sum mono" data-bk-sum aria-live="polite"></span>
+    </p>
+    <p class="note bk-off" data-bk-off hidden>{ev.breakDisabled}</p>
+    <div class="table-scroll">
+      <table class="result-table bk-table">
+        <thead>
+          <tr>
+            <th class="mono">{ev.breakAttack}</th>
+            <th class="mono">{ev.breakResult}</th>
+            <th class="mono">{ev.breakBy}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {attacks.map(([key, label]) => (
+            <tr data-bk={key}>
+              <th>
+                <button type="button" class="btn ghost small bk-run" data-bk-run={key}>{ev.breakRun}</button>
+                <span>{label}</span>
+              </th>
+              <td class="mono bk-res" data-bk-res>{ev.breakPending}</td>
+              <td class="mono bk-by" data-bk-by></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { classifyOutcome, cspEnforced } from '../../scripts/break-it.js';
+
+  const root = document.getElementById('break-it');
+  if (root) {
+    const S = JSON.parse(root.dataset.strings ?? '{}');
+    const ui = root.querySelector<HTMLElement>('.bk')!;
+    const sum = root.querySelector<HTMLElement>('[data-bk-sum]')!;
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('button')];
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const EXT = 'https://example.com/';
+    const w = window as unknown as Record<string, unknown>;
+    ui.hidden = false;
+
+    // Uma caixa escondida para o que precisa de estar no documento.
+    const sandbox = document.createElement('div');
+    sandbox.hidden = true;
+    document.body.append(sandbox);
+
+    type Attempt = () => Promise<{ error?: unknown; ran: boolean }>;
+    const settle = () => new Promise((r) => setTimeout(r, 250));
+    const attempts: Record<string, Attempt> = {
+      async inlineScript() {
+        w.__bk1 = false;
+        try {
+          const s = document.createElement('script');
+          s.text = 'window.__bk1 = true';
+          sandbox.append(s);
+        } catch (error) { return { error, ran: w.__bk1 === true }; }
+        await settle();
+        return { ran: w.__bk1 === true };
+      },
+      async innerHtml() {
+        w.__bk2 = false;
+        const d = document.createElement('div');
+        sandbox.append(d);
+        // É o próprio ataque: Trusted Types ('none') tem de o recusar, e só corre
+        // depois de cspEnforced() confirmar que a CSP do site está ativa.
+        // nosemgrep: astro-no-dom-xss-sinks
+        try { d.innerHTML = '<img src="x" onerror="window.__bk2 = true">'; } catch (error) { d.remove(); return { error, ran: false }; }
+        await settle();
+        d.remove();
+        return { ran: w.__bk2 === true };
+      },
+      async eval() {
+        try {
+          // Idem: a CSP (sem 'unsafe-eval') tem de recusar este eval.
+          const r = (0, eval)('6 * 7');
+          return { ran: r === 42 };
+        } catch (error) { return { error, ran: false }; }
+      },
+      async externalScript() {
+        w.__bk4 = false;
+        try {
+          const s = document.createElement('script');
+          s.src = `${EXT}break-it.js`;
+          sandbox.append(s);
+        } catch (error) { return { error, ran: false }; }
+        await settle();
+        return { ran: w.__bk4 === true };
+      },
+      async iframe() {
+        const f = document.createElement('iframe');
+        let loaded = false;
+        f.addEventListener('load', () => { loaded = true; });
+        try { f.src = EXT; sandbox.append(f); } catch (error) { f.remove(); return { error, ran: false }; }
+        await settle();
+        f.remove();
+        // Um iframe bloqueado ainda dispara 'load' (com a página de erro), por
+        // isso o veredito vem da violação de frame-src; 'loaded' não prova nada.
+        void loaded;
+        return { ran: false };
+      },
+      async fetch() {
+        try {
+          await fetch(EXT, { mode: 'no-cors', cache: 'no-store' });
+          return { ran: true };
+        } catch (error) { return { error, ran: false }; }
+      },
+      async styleAttr() {
+        const d = document.createElement('div');
+        sandbox.append(d);
+        try { d.setAttribute('style', 'outline: 3px solid red'); } catch (error) { d.remove(); return { error, ran: false }; }
+        await settle();
+        const ran = d.style.outlineStyle === 'solid';
+        d.remove();
+        return { ran };
+      },
+      async worker() {
+        try {
+          const wk = new Worker('/js/nav.js');
+          wk.terminate();
+          return { ran: true };
+        } catch (error) { return { error, ran: false }; }
+      },
+      async base() {
+        const before = document.baseURI;
+        const b = document.createElement('base');
+        try { b.href = EXT; document.head.append(b); } catch (error) { b.remove(); return { error, ran: false }; }
+        await settle();
+        const ran = document.baseURI !== before;
+        b.remove();
+        return { ran };
+      },
+    };
+
+    const results = new Map<string, boolean>();
+    async function run(key: string) {
+      const row = root!.querySelector<HTMLElement>(`[data-bk="${key}"]`)!;
+      const res = row.querySelector<HTMLElement>('[data-bk-res]')!;
+      const by = row.querySelector<HTMLElement>('[data-bk-by]')!;
+      const violations: SecurityPolicyViolationEvent[] = [];
+      const onV = (e: SecurityPolicyViolationEvent) => violations.push(e);
+      document.addEventListener('securitypolicyviolation', onV);
+      res.textContent = '…';
+      let out: { error?: unknown; ran: boolean };
+      try { out = await attempts[key](); } catch (error) { out = { error, ran: false }; }
+      await settle();
+      document.removeEventListener('securitypolicyviolation', onV);
+      const c = classifyOutcome({ error: out.error, ran: out.ran, violations });
+      results.set(key, c.blocked);
+      row.dataset.state = c.blocked ? 'blocked' : 'ran';
+      res.textContent = c.blocked ? (c.by === 'none' ? S.unknown : S.blocked) : S.ran;
+      by.textContent = c.by === 'trusted-types' ? `Trusted Types${c.sink ? ` (${c.sink})` : ''}` : c.directive ?? '';
+      if (!still.matches) {
+        res.animate([{ opacity: 0, transform: 'translateX(-4px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+      }
+      const blocked = [...results.values()].filter(Boolean).length;
+      sum.textContent = S.summary
+        .replace('{blocked}', String(blocked)).replace('{total}', String(results.size))
+        .replace('{ran}', String(results.size - blocked));
+    }
+
+    // Só se a CSP do site estiver mesmo ativa nesta resposta.
+    for (const b of buttons) b.disabled = true;
+    fetch(location.pathname, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin' })
+      .then((r) => cspEnforced(r.headers.get('content-security-policy')))
+      .catch(() => false)
+      .then((ok) => {
+        if (!ok) {
+          root.querySelector<HTMLElement>('[data-bk-off]')!.hidden = false;
+          return;
+        }
+        for (const b of buttons) b.disabled = false;
+        for (const b of root.querySelectorAll<HTMLButtonElement>('[data-bk-run]')) {
+          b.addEventListener('click', () => run(b.dataset.bkRun!));
+        }
+        root.querySelector<HTMLButtonElement>('[data-bk-all]')!.addEventListener('click', async () => {
+          for (const key of Object.keys(attempts)) await run(key);
+        });
+      });
+  }
+</script>
+
+<style>
+  .bk-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin: 0.6rem 0;
+  }
+  .bk-sum {
+    font-size: 0.82rem;
+    color: var(--accent);
+  }
+  .bk-table th {
+    font-weight: normal;
+  }
+  .bk-table th span {
+    margin-left: 0.5rem;
+  }
+  .bk-run {
+    min-width: 4.5rem;
+  }
+  .bk-table tr[data-state='blocked'] .bk-res {
+    color: var(--accent);
+  }
+  .bk-table tr[data-state='ran'] .bk-res {
+    color: var(--danger);
+  }
+  .bk-by {
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+</style>
