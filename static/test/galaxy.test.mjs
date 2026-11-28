@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { layoutGalaxy, nearestStar, clusterAt } from '../src/scripts/galaxy.js';
+import { layoutGalaxy, nearestStar, clusterAt, starSize, STAR_MIN, STAR_MAX } from '../src/scripts/galaxy.js';
 
 const catalog = JSON.parse(readFileSync(new URL('../../content/catalog.json', import.meta.url), 'utf8'));
 const cats = catalog.categories.map((c) => ({ slug: c.name, name: c.name, repos: c.repos }));
@@ -36,10 +36,31 @@ test('layoutGalaxy: cada estrela dentro do seu aglomerado, as maiores mais ao ce
   assert.ok(ai.every((s) => dist(top) <= dist(s)), 'o mais estrelado fica no centro');
 });
 
-test('layoutGalaxy: tamanho cresce com as estrelas, entre 1,2 e 4', () => {
+test('starSize: cresce com as estrelas, de STAR_MIN (0) a STAR_MAX (o máximo)', () => {
   const sorted = [...g.stars].sort((a, b) => a.repo.stars - b.repo.stars);
   for (let i = 1; i < sorted.length; i++) assert.ok(sorted[i].s >= sorted[i - 1].s - 1e-12);
-  assert.ok(sorted[0].s >= 1.2 && sorted.at(-1).s <= 4 + 1e-12);
+  assert.equal(starSize(0, 543954), STAR_MIN);
+  assert.equal(starSize(543954, 543954), STAR_MAX);
+  assert.equal(starSize(10 ** 7, 543954), STAR_MAX, 'acima do máximo não passa do teto');
+  assert.equal(sorted.at(-1).s, STAR_MAX);
+});
+
+test('starSize: a diferença vê-se — 100 mil estrelas têm mais do dobro do raio de 100', () => {
+  // A escala antiga (raiz do log) dava 3,9 contra 2,9: tudo parecia igual.
+  assert.ok(starSize(100_000, 543954) >= 2 * starSize(100, 543954));
+});
+
+test('layoutGalaxy: as estrelas de um aglomerado não se sobrepõem', () => {
+  for (let ci = 0; ci < g.clusters.length; ci++) {
+    const st = g.stars.filter((s) => s.cluster === ci);
+    for (let i = 0; i < st.length; i++) {
+      for (let j = i + 1; j < st.length; j++) {
+        const a = st[i];
+        const b = st[j];
+        assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.s + b.s, `${a.repo.name} / ${b.repo.name}`);
+      }
+    }
+  }
 });
 
 test('layoutGalaxy: determinístico; categorias vazias e lixo ficam de fora', () => {

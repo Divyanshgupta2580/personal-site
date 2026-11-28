@@ -5,7 +5,7 @@
 // por essa categoria (os mesmos botões de filtro da página). Sem ciclo de
 // animação: desenha a cada interação; a aproximação dura 450 ms (instantânea
 // com prefers-reduced-motion).
-import { layoutGalaxy, nearestStar, clusterAt } from '../scripts/galaxy.js';
+import { layoutGalaxy, nearestStar, clusterAt, starSize } from '../scripts/galaxy.js';
 
 type Repo = { name: string; url: string; stars: number; desc: string };
 type Star = { x: number; y: number; s: number; cluster: number; repo: Repo };
@@ -31,6 +31,9 @@ export function mountGalaxy(figure: HTMLElement, opts: { still: () => boolean; f
   const { clusters, stars, bounds } = layoutGalaxy(cats) as { clusters: Cluster[]; stars: Star[]; bounds: { minX: number; minY: number; maxX: number; maxY: number } };
   if (!stars.length) return null;
 
+  const maxStars = Math.max(1, ...stars.map((s) => s.repo.stars));
+  const LEGEND = [100, 10_000, 100_000];
+  const compact = new Intl.NumberFormat(document.documentElement.lang || undefined, { notation: 'compact' });
   const css = getComputedStyle(document.documentElement);
   const v = (n: string) => css.getPropertyValue(n).trim();
   const color = { ring: v('--border'), label: v('--muted'), text: v('--text'), sec: v('--accent'), ai: v('--accent-2'), other: v('--accent-3') };
@@ -71,14 +74,42 @@ export function mountGalaxy(figure: HTMLElement, opts: { still: () => boolean; f
       }
     });
     ctx!.textAlign = 'start';
+    const zoom = Math.sqrt(view.k);
     for (const s of stars) {
       const [x, y] = toScreen(s.x, s.y);
       if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue;
-      ctx!.globalAlpha = focus === -1 || focus === s.cluster ? (s === hover ? 1 : 0.85) : 0.15;
+      const dim = !(focus === -1 || focus === s.cluster);
+      const r = Math.max(0.8, s.s * zoom * (s === hover ? 1.8 : 1));
       ctx!.fillStyle = family(clusters[s.cluster].slug);
+      // Os muito estrelados (≥ 10 mil) brilham: um halo à volta.
+      if (s.repo.stars >= 10_000 && !dim) {
+        ctx!.globalAlpha = 0.16;
+        ctx!.beginPath();
+        ctx!.arc(x, y, r * 2.3, 0, Math.PI * 2);
+        ctx!.fill();
+      }
+      ctx!.globalAlpha = dim ? 0.15 : s === hover ? 1 : 0.85;
       ctx!.beginPath();
-      ctx!.arc(x, y, Math.max(1, s.s * Math.sqrt(view.k) * (s === hover ? 1.8 : 1)), 0, Math.PI * 2);
+      ctx!.arc(x, y, r, 0, Math.PI * 2);
       ctx!.fill();
+    }
+    // Legenda do tamanho, à escala atual (muda com a aproximação).
+    ctx!.globalAlpha = 1;
+    ctx!.font = '10px ui-monospace, monospace';
+    ctx!.textAlign = 'start';
+    let lx = 12;
+    const ly = H - 14;
+    ctx!.fillStyle = color.label;
+    ctx!.fillText(figure.dataset.legend ?? '', lx, ly - 16);
+    for (const n of LEGEND) {
+      const r = starSize(n, maxStars) * zoom;
+      ctx!.fillStyle = color.label;
+      ctx!.beginPath();
+      ctx!.arc(lx + r, ly, r, 0, Math.PI * 2);
+      ctx!.fill();
+      const label = `${compact.format(n)}★`;
+      ctx!.fillText(label, lx + 2 * r + 4, ly + 3.5);
+      lx += 2 * r + 12 + ctx!.measureText(label).width;
     }
     // Aproximado: os nomes dos mais estrelados do aglomerado.
     if (focus !== -1) {

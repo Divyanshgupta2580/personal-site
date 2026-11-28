@@ -37,7 +37,7 @@ export function layoutGalaxy(categories, { unit = 6, gap = 18 } = {}) {
     repos.forEach((repo, j) => {
       const rr = (cl.r - 6) * Math.sqrt((j + 0.5) / repos.length);
       const a = j * GOLDEN;
-      const s = 1.2 + 2.8 * Math.sqrt(Math.log10((Number(repo.stars) || 0) + 1) / Math.log10(maxStars + 1));
+      const s = starSize(Number(repo.stars) || 0, maxStars);
       stars.push({ x: cl.x + rr * Math.cos(a), y: cl.y + rr * Math.sin(a), s, cluster: ci, repo });
     });
   });
@@ -46,6 +46,22 @@ export function layoutGalaxy(categories, { unit = 6, gap = 18 } = {}) {
     maxX: Math.max(b.maxX, c.x + c.r), maxY: Math.max(b.maxY, c.y + c.r),
   }), { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity });
   return { clusters, stars, bounds };
+}
+
+export const STAR_MIN = 0.9;
+export const STAR_MAX = 5.5;
+
+/**
+ * Raio (unidades do layout) de um repositório com `stars` estrelas, quando o
+ * mais estrelado do catálogo tem `maxStars`. Escala logarítmica (de 2 a
+ * 500 mil estrelas não cabe numa linear), com expoente 1,4 para abrir o
+ * topo: 100 estrelas ≈ 2, 10 mil ≈ 3,6, o máximo = 5,5. O raio máximo cabe
+ * entre vizinhos do girassol (≈ 12 unidades): as estrelas não se tocam.
+ */
+export function starSize(stars, maxStars) {
+  const top = Math.log10(Math.max(1, maxStars) + 1);
+  const f = Math.min(1, Math.log10(Math.max(0, stars) + 1) / top);
+  return STAR_MIN + (STAR_MAX - STAR_MIN) * f ** 1.4;
 }
 
 /** Estrela mais perto de (x, y) até `max` (unidades do layout), ou null. */

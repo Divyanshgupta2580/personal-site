@@ -70,7 +70,7 @@ const slug = (name: string) =>
 
     {/* Galáxia: os mesmos repositórios, desenhados a partir dos cartões
        abaixo (links-galaxy.ts). Clicar num aglomerado usa estes filtros. */}
-    <figure class="gx" id="galaxy" data-xray="galaxy" data-xray-chunk="links-galaxy"
+    <figure class="gx" id="galaxy" data-xray="galaxy" data-xray-chunk="links-galaxy" data-legend={dict.links.galaxySize}
       data-label={dict.links.galaxyLabel.replace('{n}', String(catalog.totalRepos)).replace('{c}', String(catalog.categories.length))} hidden>
       <canvas class="gx-canvas" role="img"></canvas>
       <div class="gx-tip mono" hidden></div>
