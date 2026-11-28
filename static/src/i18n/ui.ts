@@ -307,6 +307,7 @@ export const ui = {
         breakIt: 'tenta partir isto: ataques reais contra esta página, travados pelo browser',
         toolDemos: 'micro-demos: a lógica real de cada ferramenta com um vetor conhecido, carregada na primeira',
         netCounter: 'contador de pedidos: Resource Timing, ao vivo',
+        radarScope: 'radar: canvas 2D, carregado depois de chegarem os dados',
         homelab: 'cena 3D: three.js, só depois do clique',
         globe: 'globo: canvas 2D, carregado quando aparece',
         video: 'vídeo: MP4 sem som, preload="none"',
@@ -1275,6 +1276,13 @@ export const ui = {
       emptyTab: 'Nada neste separador por agora.',
       unavailable: 'O Radar está indisponível de momento (o servidor do site não respondeu). Tenta mais tarde.',
       newWindow: '(abre noutra janela)',
+      // Radar em varrimento (radar-scope-canvas.ts, scripts/radar-scope.js).
+      scopeLabel: 'Radar: {alerts} alertas e {news} notícias dos últimos 30 dias, um setor por fonte. A lista abaixo tem os mesmos itens.',
+      scopeLegend: 'centro: agora · borda: há 30 dias · um setor por fonte · passa por cima de um ponto para o ler, clica para o abrir',
+      scopeAlert: 'alerta',
+      scopeNews: 'notícia',
+      scopeOlder: '{n} itens mais antigos só na lista',
+      scopeRings: ['7 d', '15 d', '22 d', '30 d'],
       note: 'O Radar fala com o servidor do site (um Cloudflare Worker), que vai buscar os feeds periodicamente — nunca a pedido de quem visita. Títulos e links são limpos no servidor antes de chegarem aqui; não é enviado nada sobre ti.',
     },
     notFound: {
@@ -1569,6 +1577,7 @@ export const ui = {
         breakIt: 'try to break this: real attacks against this page, stopped by the browser',
         toolDemos: 'micro-demos: each tool\'s real logic on a known vector, loaded on the first one',
         netCounter: 'request counter: Resource Timing, live',
+        radarScope: 'radar: 2D canvas, loaded after the data arrives',
         homelab: '3D scene: three.js, only after the click',
         globe: 'globe: 2D canvas, loaded when it appears',
         video: 'video: silent MP4, preload="none"',
@@ -2526,6 +2535,13 @@ export const ui = {
       emptyTab: 'Nothing in this tab right now.',
       unavailable: 'The Radar is unavailable right now (the site’s server did not respond). Try again later.',
       newWindow: '(opens in a new window)',
+      // Sweeping radar (radar-scope-canvas.ts, scripts/radar-scope.js).
+      scopeLabel: 'Radar: {alerts} alerts and {news} news items from the last 30 days, one sector per source. The list below has the same items.',
+      scopeLegend: 'centre: now · edge: 30 days ago · one sector per source · hover a dot to read it, click to open it',
+      scopeAlert: 'alert',
+      scopeNews: 'news',
+      scopeOlder: '{n} older items in the list only',
+      scopeRings: ['7 d', '15 d', '22 d', '30 d'],
       note: 'The Radar talks to the site’s server (a Cloudflare Worker), which fetches the feeds on a schedule — never on a visitor’s request. Titles and links are cleaned on the server before they reach this page; nothing about you is sent.',
     },
     notFound: {
