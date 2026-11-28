@@ -6,6 +6,7 @@ import SiteLayers from '../SiteLayers.astro';
 import PerformancePanel from '../site/PerformancePanel.astro';
 import RequestPath from '../site/RequestPath.astro';
 import SiteMap from '../site/SiteMap.astro';
+import CspBudget from '../projects/CspBudget.astro';
 import { getEntry, render } from 'astro:content';
 import { API_BASE, INFRA, type Lang } from '../../config';
 import { t } from '../../i18n/ui';
@@ -144,6 +145,9 @@ const jsStrings = {
       <Decisions />
     </div>
   </section>
+
+  {/* A primeira decisão acima (sem hashes), mostrada a crescer. */}
+  <CspBudget lang={lang} />
 
   <section aria-labelledby="h-report">
     <div class="section-title"><h2 id="h-report">{sec.reportTitle}</h2></div>

@@ -1,0 +1,214 @@
+---
+/**
+ * "Do que o atacante escreve à técnica ATT&CK" (projeto Threat Intel, PT e EN).
+ * Uma sessão de exemplo no shell emulado: cada comando escreve-se, e as
+ * técnicas que mostra aparecem ao lado e acendem a sua tática na mini-matriz.
+ * Sem JS ou com movimento reduzido: a sessão inteira, já classificada.
+ * O espaço é o do estado final (as linhas por vir ficam invisíveis, não
+ * ausentes): não há salto de layout. Pausa fora do ecrã.
+ * Lógica pura e testada: scripts/shell-attack.js.
+ */
+import type { Lang } from '../../config';
+import { t } from '../../i18n/ui';
+import { SESSION, techniquesFor, tacticTally } from '../../scripts/shell-attack.js';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = t(lang).projects.shell;
+const lines = SESSION.map((cmd) => ({ cmd, techs: techniquesFor(cmd) }));
+const tally = tacticTally(SESSION);
+const names = Object.fromEntries(lines.flatMap((l) => l.techs.map((x) => [x.id, x.name])));
+---
+
+<section aria-labelledby="h-shell" class="sh" id="shell-attack" data-xray="shellAttack">
+  <div class="section-title"><h2 id="h-shell">{s.title}</h2></div>
+  <p class="arch-body">{s.intro}</p>
+  <div class="sh-grid">
+    <div class="sh-term" role="group" aria-label={s.title}>
+      <ol class="sh-lines mono">
+        {lines.map((l) => (
+          <li class="sh-line">
+            <span class="sh-ps" aria-hidden="true">{s.prompt}</span> <code class="sh-cmd">{l.cmd}</code>
+            <span class="sh-tags">
+              {l.techs.length
+                ? l.techs.map((x) => <span class="sh-tech" title={x.name}>{x.id}</span>)
+                : <span class="sh-none">{s.none}</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+    <div class="sh-side">
+      <h3 class="mono">{s.matrix}</h3>
+      <ul class="sh-matrix">
+        {tally.map((tac) => (
+          <li class="sh-tac" data-tactic={tac.id}>
+            <span class="sh-tac-name">{tac.name}</span>
+            <span class="sh-tac-techs mono">
+              {tac.techniques.map((id) => <span class="sh-cell" data-tech={id} title={names[id]}>{id}</span>)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <button type="button" class="btn ghost small" data-sh-replay hidden>{s.replay}</button>
+    </div>
+  </div>
+  <p class="note">{s.note}</p>
+</section>
+
+<script>
+  const root = document.getElementById('shell-attack');
+  if (root) {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const lines = [...root.querySelectorAll<HTMLElement>('.sh-line')];
+    const cmds = lines.map((l) => l.querySelector('.sh-cmd')!.textContent ?? '');
+    const cells = [...root.querySelectorAll<HTMLElement>('.sh-cell')];
+    const replay = root.querySelector<HTMLButtonElement>('[data-sh-replay]')!;
+
+    let onScreen = false;
+    let wake: (() => void) | null = null;
+    const visible = () => onScreen && !document.hidden;
+    const whenVisible = () => (visible() ? Promise.resolve() : new Promise<void>((r) => { wake = r; }));
+    const poke = () => { if (visible() && wake) { const w = wake; wake = null; w(); } };
+    document.addEventListener('visibilitychange', poke);
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const pop = [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none' }];
+
+    let run = 0;
+    async function play() {
+      const mine = ++run;
+      root!.classList.add('sh-playing');
+      for (const l of lines) l.classList.add('sh-wait');
+      for (const c of cells) c.classList.remove('sh-lit');
+      for (const [i, line] of lines.entries()) {
+        await whenVisible();
+        if (mine !== run) return;
+        const code = line.querySelector('.sh-cmd')!;
+        const tags = line.querySelector<HTMLElement>('.sh-tags')!;
+        code.textContent = '';
+        tags.classList.add('sh-wait');
+        line.classList.remove('sh-wait');
+        line.classList.add('sh-cursor');
+        const cmd = cmds[i];
+        // Cerca de 0,8 s por comando, seja qual for o comprimento.
+        const per = Math.max(12, Math.min(40, 800 / cmd.length));
+        for (let k = 1; k <= cmd.length; k++) {
+          code.textContent = cmd.slice(0, k);
+          await sleep(per);
+          if (mine !== run) return;
+        }
+        line.classList.remove('sh-cursor');
+        await sleep(180);
+        tags.classList.remove('sh-wait');
+        for (const tag of tags.children) (tag as HTMLElement).animate(pop, { duration: 260, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
+        for (const tag of tags.querySelectorAll('.sh-tech')) {
+          for (const c of cells.filter((x) => x.dataset.tech === tag.textContent)) {
+            c.classList.add('sh-lit');
+            c.animate([{ boxShadow: '0 0 0 4px color-mix(in srgb, var(--accent-2) 45%, transparent)' }, { boxShadow: '0 0 0 0 transparent' }], { duration: 700, easing: 'ease-out' });
+          }
+        }
+        await sleep(520);
+      }
+      root!.classList.remove('sh-playing');
+      replay.hidden = false;
+    }
+
+    if (!still.matches) {
+      let started = false;
+      new IntersectionObserver((entries) => {
+        onScreen = entries[0].isIntersecting;
+        if (onScreen && !started) { started = true; play(); }
+        poke();
+      }, { threshold: 0.3 }).observe(root);
+      replay.addEventListener('click', () => {
+        for (const [i, l] of lines.entries()) l.querySelector('.sh-cmd')!.textContent = cmds[i];
+        play();
+      });
+    }
+  }
+</script>
+
+<style>
+  .sh-grid {
+    display: grid;
+    gap: 1rem 1.4rem;
+    margin-top: 0.8rem;
+  }
+  @media (min-width: 900px) {
+    .sh-grid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  }
+  .sh-term {
+    background: #05080a;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 0.9rem 1rem;
+    overflow-x: auto;
+  }
+  .sh-lines {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.45rem;
+    font-size: 0.78rem;
+  }
+  .sh-line { line-height: 1.5; }
+  .sh-ps { color: var(--accent); }
+  .sh-cmd { color: var(--text); background: none; border: 0; padding: 0; font-size: inherit; overflow-wrap: anywhere; }
+  .sh-tags { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; margin-left: 0.4rem; vertical-align: 0.05em; }
+  .sh-tech {
+    display: inline-block;
+    padding: 0 0.4rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    color: #1a1204;
+    background: var(--accent-2);
+  }
+  .sh-none { font-size: 0.7rem; color: var(--muted); font-style: italic; }
+  .sh-wait { visibility: hidden; }
+  .sh-cursor .sh-cmd::after {
+    content: '▋';
+    color: var(--accent);
+    margin-left: 1px;
+  }
+  .sh-side h3 { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.5rem; }
+  .sh-matrix {
+    list-style: none;
+    margin: 0 0 0.8rem;
+    padding: 0;
+    display: grid;
+    gap: 0.35rem;
+  }
+  .sh-tac {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.6rem;
+    align-items: center;
+    padding: 0.35rem 0.6rem;
+    background: var(--bg-raise);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.8rem;
+  }
+  .sh-tac-techs { display: flex; flex-wrap: wrap; gap: 0.25rem; justify-content: end; }
+  .sh-cell {
+    font-size: 0.68rem;
+    padding: 0 0.35rem;
+    border-radius: 4px;
+    border: 1px solid var(--accent-2);
+    color: #1a1204;
+    background: var(--accent-2);
+    transition: background-color 0.3s, color 0.3s, opacity 0.3s;
+  }
+  /* Durante a sessão, as técnicas por ver ficam apagadas e acendem quando
+     um comando as mostra; fora dela (e sem JS) estão todas acesas. */
+  .sh-playing .sh-cell:not(.sh-lit) {
+    opacity: 0.3;
+    color: var(--accent-2);
+    background: transparent;
+  }
+  [data-sh-replay][hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .sh-cell { transition: none; }
+  }
+</style>

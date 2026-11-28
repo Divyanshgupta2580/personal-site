@@ -1,0 +1,193 @@
+---
+/**
+ * "Porque não há hashes na CSP" (projeto Este site, PT e EN). A CSP real
+ * (public/_headers) e, ao carregar em ▶, a mesma linha com um hash SHA-256
+ * por bloco inline, a crescer até passar o limite de 2000 caracteres por
+ * linha do Cloudflare Pages; depois a saída (zero código inline). Os hashes
+ * são SHA-256 reais de blocos de exemplo, calculados no browser.
+ * Sem JS: a CSP real e a explicação. Com movimento reduzido: os estados
+ * aparecem de uma vez. Lógica pura e testada: scripts/csp-budget.js.
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { Lang } from '../../config';
+import { t } from '../../i18n/ui';
+import { LINE_LIMIT, maxHashes } from '../../scripts/csp-budget.js';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = t(lang).projects.csp;
+const csp = readFileSync(fileURLToPath(new URL('../../../public/_headers', import.meta.url)), 'utf8')
+  .split('\n').find((l) => l.trim().startsWith('Content-Security-Policy:'))
+  ?.split('Content-Security-Policy:')[1].trim() ?? '';
+const parts = csp.split(';');
+const baseHashes = (csp.match(/'sha256-/g) ?? []).length;
+const SCALE = 2400;
+const pct = (n: number) => Math.min(100, (100 * n) / SCALE);
+const strings = {
+  meter: s.meter, over: s.over.replace('{limit}', String(LINE_LIMIT)).replace('{max}', String(maxHashes(csp))),
+  fix: s.fix, real: s.real.replace('{len}', String(csp.length)), replay: s.replay, play: s.play,
+};
+---
+
+<section aria-labelledby="h-csp-budget" class="cb" id="csp-budget" data-xray="cspBudget"
+  data-csp={csp} data-strings={JSON.stringify(strings)} data-scale={SCALE}>
+  <div class="section-title"><h2 id="h-csp-budget">{s.title}</h2></div>
+  <p class="arch-body">{s.intro}</p>
+  <div class="cb-box">
+    <p class="cb-head mono">Content-Security-Policy:</p>
+    <p class="cb-csp mono" data-cb-csp>{parts.map((d, i) => {
+      const dir = d.trim().split(/\s+/)[0];
+      return <span data-dir={dir === 'script-src' || dir === 'style-src' ? dir : undefined}>{d}{i < parts.length - 1 ? ';' : ''}</span>;
+    })}</p>
+    <div class="cb-meter">
+      <svg class="cb-bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+        <rect class="cb-track" x="0" y="2" width="100" height="4" rx="1" />
+        <rect class="cb-fill" data-cb-fill x="0" y="2" width={pct(csp.length)} height="4" rx="1" />
+        <line class="cb-limit" x1={pct(LINE_LIMIT)} x2={pct(LINE_LIMIT)} y1="0" y2="8" />
+      </svg>
+      <p class="cb-count mono" data-cb-count>{s.meter.replace('{len}', String(csp.length)).replace('{limit}', String(LINE_LIMIT)).replace('{n}', String(baseHashes))}</p>
+    </div>
+    <p class="cb-msg" data-cb-msg aria-live="polite">{strings.real}</p>
+    <p class="cb-actions" hidden><button type="button" class="btn small" data-cb-play>{s.play}</button></p>
+  </div>
+  <p class="note">{s.note}</p>
+</section>
+
+<script>
+  import { hashToken, withHashes, maxHashes, LINE_LIMIT, HASH_LEN } from '../../scripts/csp-budget.js';
+
+  const root = document.getElementById('csp-budget');
+  if (root && window.crypto?.subtle) {
+    const csp = root.dataset.csp ?? '';
+    const S = JSON.parse(root.dataset.strings ?? '{}');
+    const SCALE = Number(root.dataset.scale) || 2400;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const box = root.querySelector<HTMLElement>('[data-cb-csp]')!;
+    const fill = root.querySelector<SVGRectElement>('[data-cb-fill]')!;
+    const count = root.querySelector<HTMLElement>('[data-cb-count]')!;
+    const msg = root.querySelector<HTMLElement>('[data-cb-msg]')!;
+    const btn = root.querySelector<HTMLButtonElement>('[data-cb-play]')!;
+    const dirs = { script: root.querySelector<HTMLElement>('[data-dir="script-src"]')!, style: root.querySelector<HTMLElement>('[data-dir="style-src"]')! };
+    // O hash que a CSP já tem (o do JSON-LD) não entra na contagem nova.
+    const baseHashes = (csp.match(/'sha256-/g) ?? []).length;
+    root.querySelector<HTMLElement>('.cb-actions')!.hidden = false;
+
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    function meter(tokens: string[]) {
+      const len = withHashes(csp, tokens).length;
+      // A barra desenhada tem a largura da CSP real; escala a partir daí.
+      fill.style.transform = `scaleX(${Math.min(SCALE, len) / csp.length})`;
+      root!.classList.toggle('cb-over', len > LINE_LIMIT);
+      count.textContent = S.meter.replace('{len}', String(len)).replace('{limit}', String(LINE_LIMIT)).replace('{n}', String(baseHashes + tokens.length));
+      return len;
+    }
+    async function tokensFor(n: number) {
+      const enc = new TextEncoder();
+      return Promise.all(Array.from({ length: n }, async (_, i) =>
+        hashToken(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(`/* bloco inline ${i + 1} */`))))));
+    }
+    function addSpan(token: string, i: number) {
+      const span = document.createElement('span');
+      span.className = 'cb-h';
+      span.textContent = ` ${token}`;
+      (i % 2 === 0 ? dirs.script : dirs.style).querySelector('.cb-end')?.before(span);
+      return span;
+    }
+    // Um marcador no fim de cada diretiva: os hashes entram antes do ';'.
+    for (const el of Object.values(dirs)) {
+      const end = document.createElement('span');
+      end.className = 'cb-end';
+      const text = el.textContent ?? '';
+      if (text.endsWith(';')) { el.textContent = text.slice(0, -1); end.textContent = ';'; }
+      el.append(end);
+    }
+
+    meter([]);
+    let state: 'real' | 'over' = 'real';
+    let busy = false;
+    btn.addEventListener('click', async () => {
+      if (busy) return;
+      busy = true;
+      if (state === 'real') {
+        const n = maxHashes(csp) + 4;
+        const tokens = await tokensFor(n);
+        const shown: string[] = [];
+        msg.textContent = '';
+        for (const [i, tk] of tokens.entries()) {
+          shown.push(tk);
+          const span = addSpan(tk, i);
+          const len = meter(shown);
+          if (!still.matches) {
+            span.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+            box.scrollTop = box.scrollHeight;
+            // Acelera: o primeiro hash devagar, os últimos a correr.
+            await sleep(Math.max(45, 260 - i * 9) + (len > LINE_LIMIT && len - HASH_LEN - 1 <= LINE_LIMIT ? 500 : 0));
+          }
+        }
+        box.scrollTop = box.scrollHeight;
+        msg.textContent = S.over;
+        btn.textContent = S.replay;
+        state = 'over';
+      } else {
+        const spans = [...root.querySelectorAll<HTMLElement>('.cb-h')];
+        if (!still.matches) {
+          await Promise.all(spans.map((sp, i) => sp.animate(
+            [{ opacity: 1 }, { opacity: 0 }], { duration: 220, delay: (spans.length - i) * 18, fill: 'forwards' }).finished));
+        }
+        for (const sp of spans) sp.remove();
+        meter([]);
+        box.scrollTop = 0;
+        msg.textContent = `${S.fix} ${S.real}`;
+        btn.textContent = S.play;
+        state = 'real';
+      }
+      busy = false;
+    });
+  }
+</script>
+
+<style>
+  .cb-box {
+    margin-top: 0.8rem;
+    padding: 1rem 1.1rem;
+    background: var(--bg-raise);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .cb-head { margin: 0 0 0.3rem; font-size: 0.75rem; color: var(--muted); }
+  /* Altura fixa: a linha cresce lá dentro (com scroll), a página não mexe. */
+  .cb-csp {
+    margin: 0;
+    height: 9.5rem;
+    overflow-y: auto;
+    font-size: 0.74rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    color: var(--text);
+  }
+  .cb-csp :global(.cb-h) { color: var(--accent-2); }
+  .cb-meter {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 0.7rem;
+  }
+  .cb-bar { width: 100%; height: 0.9rem; overflow: visible; }
+  .cb-track { fill: var(--border); }
+  .cb-fill {
+    fill: var(--accent);
+    transform-box: fill-box;
+    transform-origin: left center;
+    transition: transform 0.2s ease-out, fill 0.3s;
+  }
+  .cb-limit { stroke: var(--danger); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .cb-over .cb-fill { fill: var(--danger); }
+  .cb-count { margin: 0; font-size: 0.78rem; color: var(--muted); }
+  .cb-over .cb-count { color: var(--danger); }
+  .cb-msg { margin: 0.6rem 0 0; min-height: 3em; font-size: 0.9rem; }
+  .cb-over .cb-msg { color: var(--danger); }
+  .cb-actions { margin: 0.6rem 0 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .cb-fill { transition: none; }
+  }
+</style>

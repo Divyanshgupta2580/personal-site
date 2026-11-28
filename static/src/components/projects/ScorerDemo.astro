@@ -1,0 +1,292 @@
+---
+/**
+ * "Como escolhe a categoria, ao vivo" (projeto star-organizer, PT e EN).
+ * Três repositórios reais, com as pontuações que o próprio star_organizer.py
+ * calculou (content/star-organizer-demo.json). Sem JS ou com movimento
+ * reduzido: o estado final, em texto. Com JS: cada tópico, palavra-chave e
+ * linguagem acende no cartão e soma à barra da sua categoria; no fim, o
+ * veredito (categoria, etiquetas, abaixo do limiar). Pausa fora do ecrã.
+ * Lógica pura e testada: scripts/scorer-demo.js.
+ */
+import type { Lang } from '../../config';
+import { t } from '../../i18n/ui';
+import demo from '../../../../content/star-organizer-demo.json';
+import { verdict, markTerms, keywordPattern } from '../../scripts/scorer-demo.js';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = t(lang).projects.scorer;
+
+const panels = demo.repos.map((repo) => {
+  const v = verdict(repo.categories, demo.threshold);
+  const kws = [...new Set(repo.categories.flatMap((c) => c.keywords))];
+  const [owner, short] = repo.name.split('/');
+  const max = Math.max(...repo.categories.map((c) => c.score), demo.threshold * 2) + 1;
+  const scores = repo.categories.map((c) => c.score).filter((n) => n >= demo.threshold);
+  const tie = scores.length > 1 && [...scores].sort((a, b) => b - a)[0] === [...scores].sort((a, b) => b - a)[1];
+  return {
+    repo, owner, max, tie,
+    name: markTerms(short, kws),
+    desc: markTerms(repo.description, kws),
+    topics: repo.topics.map((tp) => {
+      const hitK = kws.map((kw, i) => (keywordPattern(kw).test(tp) ? i : -1)).filter((i) => i >= 0);
+      return { tp, k: hitK, hit: hitK.length > 0 || repo.categories.some((c) => c.topics.includes(tp)) };
+    }),
+    langHit: repo.categories.some((c) => c.language),
+    kws,
+    rows: [...repo.categories].sort((a, b) => a.order - b.order).map((c) => ({
+      ...c,
+      state: c.slug === v.primary ? 'primary' : v.tags.includes(c.slug) ? 'tag' : 'below',
+    })),
+    primary: v.primary,
+    primaryTitle: repo.categories.find((c) => c.slug === v.primary)?.title,
+  };
+});
+const strings = { kinds: s.kinds };
+const k = (hits: number[]) => (hits.length ? hits.join(' ') : undefined);
+---
+
+<section aria-labelledby="h-scorer" class="sc" id="scorer" data-xray="scorer"
+  data-demo={JSON.stringify({ weights: demo.weights, threshold: demo.threshold, repos: demo.repos.map((r) => ({ name: r.name, language: r.language, categories: r.categories })) })}
+  data-strings={JSON.stringify(strings)}>
+  <div class="section-title"><h2 id="h-scorer">{s.title}</h2></div>
+  <p class="arch-body">{s.intro}</p>
+
+  <div class="sc-pick" hidden>
+    {panels.map((p, i) => (
+      <button type="button" class="btn ghost small mono" data-sc-pick={i} aria-pressed={i === 0 ? 'true' : 'false'}>{p.repo.name.split('/')[1]}</button>
+    ))}
+    <button type="button" class="btn ghost small" data-sc-replay>{s.replay}</button>
+  </div>
+
+  {panels.map((p, i) => (
+    <div class="sc-panel" data-sc-panel={i} hidden={i > 0}>
+      <div class="sc-repo">
+        <h3 class="mono"><span class="sc-owner">{p.owner}/</span>{p.name.map((g) => (g.hits.length ? <span class="sc-k" data-k={k(g.hits)}>{g.text}</span> : g.text))}</h3>
+        <p class="sc-desc">{p.desc.map((g) => (g.hits.length ? <span class="sc-k" data-k={k(g.hits)}>{g.text}</span> : g.text))}</p>
+        <p class="sc-meta"><span class="sc-label mono">{s.lang}</span> <span class:list={['sc-chip mono', { 'sc-hit': p.langHit }]} data-lang>{p.repo.language || '—'}</span></p>
+        {p.topics.length > 0 && (
+          <p class="sc-meta"><span class="sc-label mono">{s.topics}</span> {p.topics.map((x) => <span class:list={['sc-chip mono', { 'sc-hit': x.hit }]} data-topic={x.tp} data-k={k(x.k)}>{x.tp}</span>)}</p>
+        )}
+      </div>
+      <ol class="sc-bars">
+        {p.rows.map((c) => (
+          <li class="sc-row" data-slug={c.slug} data-state={c.state}>
+            <span class="sc-cat">{c.title}</span>
+            <svg class="sc-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+              <rect class="sc-track" x="0" y="2" width="100" height="6" rx="1" />
+              <rect class="sc-fill" x="0" y="2" width={(100 * c.score) / p.max} height="6" rx="1" />
+              <line class="sc-thr" x1={(100 * demo.threshold) / p.max} x2={(100 * demo.threshold) / p.max} y1="0" y2="10" />
+            </svg>
+            <b class="sc-score mono" data-final={c.score}>{c.score}</b>
+            <span class="sc-state mono">{c.state === 'primary' ? s.primary : c.state === 'tag' ? s.tag : s.below}</span>
+          </li>
+        ))}
+      </ol>
+      <p class="sc-legend mono" aria-hidden="true"><i class="sc-thr-sw"></i>{s.threshold} = {demo.threshold}</p>
+      <p class="sc-log mono" aria-hidden="true" data-sc-log></p>
+      <p class="sc-out mono" data-sc-out>
+        {p.primary
+          ? <>{s.result} <strong>catalog/{p.primary}.md</strong> ({p.primaryTitle}){p.tie && <span class="sc-tie"> · {s.tie}</span>}</>
+          : <>{s.fallback.replace('{cat}', p.repo.fallbackTitle)} · {s.result} <strong>catalog/{p.repo.expected.primary}.md</strong></>}
+      </p>
+    </div>
+  ))}
+  <p class="note">{s.note}</p>
+</section>
+
+<script>
+  import { scoreSteps } from '../../scripts/scorer-demo.js';
+
+  const root = document.getElementById('scorer');
+  if (root) {
+    const demo = JSON.parse(root.dataset.demo ?? '{}');
+    const S = JSON.parse(root.dataset.strings ?? '{}');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-sc-panel]')];
+    const picks = [...root.querySelectorAll<HTMLButtonElement>('[data-sc-pick]')];
+    root.querySelector<HTMLElement>('.sc-pick')!.hidden = false;
+
+    // Visível = no ecrã e com o separador ativo; a animação espera por isso.
+    let onScreen = false;
+    let wake: (() => void) | null = null;
+    const visible = () => onScreen && !document.hidden;
+    const whenVisible = () => (visible() ? Promise.resolve() : new Promise<void>((r) => { wake = r; }));
+    const poke = () => { if (visible() && wake) { const w = wake; wake = null; w(); } };
+    document.addEventListener('visibilitychange', poke);
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    let run = 0;
+    let current = 0;
+    let started = false;
+
+    function setFill(row: HTMLElement, value: number) {
+      const final = Number(row.querySelector<HTMLElement>('.sc-score')!.dataset.final) || 1;
+      row.querySelector<SVGRectElement>('.sc-fill')!.style.transform = `scaleX(${value / final})`;
+      row.querySelector<HTMLElement>('.sc-score')!.textContent = String(value);
+    }
+
+    async function play(i: number) {
+      const mine = ++run;
+      const panel = panels[i];
+      const repo = demo.repos[i];
+      const kws: string[] = [...new Set<string>(repo.categories.flatMap((c: { keywords: string[] }) => c.keywords))];
+      const rows = new Map([...panel.querySelectorAll<HTMLElement>('.sc-row')].map((r) => [r.dataset.slug!, r]));
+      const log = panel.querySelector<HTMLElement>('[data-sc-log]')!;
+      const out = panel.querySelector<HTMLElement>('[data-sc-out]')!;
+      panel.classList.add('sc-playing');
+      out.classList.add('sc-hide');
+      for (const el of panel.querySelectorAll('.sc-on')) el.classList.remove('sc-on');
+      for (const r of rows.values()) { r.dataset.live = 'pending'; setFill(r, 0); }
+      const steps = scoreSteps(repo, demo.weights);
+      await sleep(400);
+      for (const st of steps) {
+        await whenVisible();
+        if (mine !== run) return;
+        const targets = st.kind === 'topic' ? panel.querySelectorAll(`[data-topic="${CSS.escape(st.term)}"]`)
+          : st.kind === 'language' ? panel.querySelectorAll('[data-lang]')
+          : panel.querySelectorAll(`[data-k~="${kws.indexOf(st.term)}"]`);
+        for (const el of targets) el.classList.add('sc-on');
+        const row = rows.get(st.slug)!;
+        setFill(row, st.total);
+        row.querySelector<HTMLElement>('.sc-score')!.animate(
+          [{ transform: 'scale(1.35)', color: 'var(--accent)' }, { transform: 'none' }],
+          { duration: 300, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+        log.textContent = `+${st.points} ${S.kinds[st.kind]} «${st.term}» → ${row.querySelector('.sc-cat')!.textContent}`;
+        await sleep(st.kind === 'keyword' ? 420 : 620);
+      }
+      await whenVisible();
+      if (mine !== run) return;
+      await sleep(300);
+      for (const r of rows.values()) delete r.dataset.live;
+      log.textContent = '';
+      out.classList.remove('sc-hide');
+      out.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+      panel.classList.remove('sc-playing');
+    }
+
+    function show(i: number, animate: boolean) {
+      run++;
+      current = i;
+      panels.forEach((p, j) => { p.hidden = j !== i; p.classList.remove('sc-playing'); });
+      picks.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+      // Estado final sem animação (reduzido) ou até começar.
+      for (const r of panels[i].querySelectorAll<HTMLElement>('.sc-row')) {
+        delete r.dataset.live;
+        setFill(r, Number(r.querySelector<HTMLElement>('.sc-score')!.dataset.final));
+      }
+      panels[i].querySelector('[data-sc-out]')!.classList.remove('sc-hide');
+      panels[i].querySelector<HTMLElement>('[data-sc-log]')!.textContent = '';
+      for (const el of panels[i].querySelectorAll('.sc-on')) el.classList.remove('sc-on');
+      if (animate && !still.matches) play(i);
+    }
+
+    picks.forEach((b, i) => b.addEventListener('click', () => show(i, true)));
+    root.querySelector('[data-sc-replay]')!.addEventListener('click', () => show(current, true));
+
+    new IntersectionObserver((entries) => {
+      onScreen = entries[0].isIntersecting;
+      if (onScreen && !started) { started = true; show(0, true); }
+      poke();
+    }, { threshold: 0.35 }).observe(root);
+  }
+</script>
+
+<style>
+  .sc-pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.8rem 0 1rem;
+  }
+  .sc-pick [aria-pressed='true'] {
+    border-color: var(--accent);
+    color: var(--bg);
+    background: var(--accent);
+  }
+  .sc-pick [data-sc-replay] { margin-left: auto; }
+  .sc-panel {
+    display: grid;
+    gap: 1rem 1.6rem;
+    padding: 1.1rem 1.2rem;
+    background: var(--bg-raise);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .sc-panel[hidden] { display: none; }
+  @media (min-width: 860px) {
+    .sc-panel { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+    .sc-legend, .sc-log, .sc-out { grid-column: 1 / -1; }
+  }
+  .sc-repo h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+  .sc-owner { color: var(--muted); font-weight: normal; }
+  .sc-desc { margin: 0 0 0.7rem; color: var(--text); }
+  .sc-meta { margin: 0.35rem 0 0; display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+  .sc-label { font-size: 0.72rem; color: var(--muted); margin-right: 0.2rem; }
+  .sc-chip {
+    font-size: 0.72rem;
+    padding: 0.05rem 0.45rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    color: var(--muted);
+    transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+  }
+  .sc-k {
+    border-radius: 3px;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  /* Realce: no estado final (sem animação) os termos que contaram ficam
+     sublinhados; durante a animação acendem quando somam. */
+  .sc-panel:not(.sc-playing) .sc-k { text-decoration: underline dotted var(--accent-2); text-underline-offset: 3px; }
+  .sc-on.sc-chip,
+  .sc-panel:not(.sc-playing) .sc-hit { color: var(--bg); background: var(--accent-2); border-color: var(--accent-2); }
+  .sc-on.sc-k { background: color-mix(in srgb, var(--accent-2) 30%, transparent); color: var(--text); }
+  .sc-bars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.55rem;
+    align-content: start;
+  }
+  .sc-row {
+    display: grid;
+    /* Coluna da direita de largura fixa: as barras acabam todas no mesmo sítio. */
+    grid-template-columns: minmax(0, 1fr) 5.5rem;
+    grid-template-areas: 'cat score' 'bar state';
+    gap: 0.15rem 0.6rem;
+    align-items: center;
+  }
+  .sc-cat { grid-area: cat; font-size: 0.85rem; }
+  .sc-bar { grid-area: bar; width: 100%; height: 0.8rem; overflow: visible; }
+  .sc-score { grid-area: score; justify-self: end; display: inline-block; }
+  .sc-state { grid-area: state; justify-self: end; font-size: 0.65rem; color: var(--muted); white-space: nowrap; }
+  .sc-track { fill: var(--border); }
+  .sc-fill {
+    fill: var(--muted);
+    transform-box: fill-box;
+    transform-origin: left center;
+    transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1), fill 0.3s;
+  }
+  .sc-thr { stroke: var(--accent-2); stroke-width: 0.8; stroke-dasharray: 1.5 1; vector-effect: non-scaling-stroke; }
+  .sc-row[data-state='primary']:not([data-live]) .sc-fill { fill: var(--accent); }
+  .sc-row[data-state='primary']:not([data-live]) .sc-state { color: var(--accent); }
+  .sc-row[data-state='tag']:not([data-live]) .sc-fill { fill: var(--accent-3); }
+  .sc-row[data-state='tag']:not([data-live]) .sc-state { color: var(--accent-3); }
+  .sc-row[data-state='below']:not([data-live]) { opacity: 0.6; }
+  .sc-row[data-live] .sc-state { visibility: hidden; }
+  .sc-legend { margin: 0; font-size: 0.7rem; color: var(--muted); }
+  .sc-thr-sw { display: inline-block; width: 0; height: 0.8em; border-left: 2px dashed var(--accent-2); margin-right: 0.45rem; vertical-align: -0.1em; }
+  .sc-log { margin: 0; min-height: 1.4em; font-size: 0.8rem; color: var(--accent-2); }
+  .sc-out { margin: 0; font-size: 0.85rem; }
+  .sc-out strong { color: var(--accent); }
+  .sc-tie { color: var(--muted); }
+  .sc-hide { visibility: hidden; }
+  @media (prefers-reduced-motion: reduce) {
+    .sc-fill, .sc-chip, .sc-k { transition: none; }
+  }
+</style>

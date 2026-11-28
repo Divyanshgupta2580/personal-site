@@ -1,0 +1,155 @@
+{
+  "_comment": "Exemplos reais para a animação do classificador (página do projeto star-organizer). Gerado com Category.score() e categorize() do star_organizer.py (blindtk/github-stars @0fa904b, 2026-11-28) sobre data/blindtk.stars.json; o teste static/test/scorer-demo.test.mjs confirma que a pontuação e o veredito recalculados no browser coincidem com \"expected\". Só dados, sem código.",
+  "weights": {
+    "topic": 3,
+    "keyword": 2,
+    "language": 1
+  },
+  "threshold": 2,
+  "repos": [
+    {
+      "name": "laramies/theHarvester",
+      "description": "E-mails, subdomains and names Harvester - OSINT",
+      "language": "Python",
+      "topics": [
+        "blueteam",
+        "discovery",
+        "emails",
+        "information-gathering",
+        "osint",
+        "python",
+        "recon",
+        "reconnaissance",
+        "redteam",
+        "subdomain-enumeration"
+      ],
+      "categories": [
+        {
+          "slug": "security-offensive",
+          "title": "Security · Offensive",
+          "order": 1,
+          "topics": [
+            "redteam"
+          ],
+          "keywords": [
+            "red team",
+            "redteam",
+            "recon",
+            "reconnaissance"
+          ],
+          "language": false,
+          "score": 11
+        },
+        {
+          "slug": "security-defensive",
+          "title": "Security · Defensive",
+          "order": 2,
+          "topics": [
+            "blueteam"
+          ],
+          "keywords": [
+            "blue team",
+            "blueteam"
+          ],
+          "language": false,
+          "score": 7
+        },
+        {
+          "slug": "security-osint-privacy",
+          "title": "Security · OSINT & Privacy",
+          "order": 5,
+          "topics": [
+            "information-gathering",
+            "osint",
+            "reconnaissance"
+          ],
+          "keywords": [
+            "osint",
+            "information gathering"
+          ],
+          "language": false,
+          "score": 13
+        }
+      ],
+      "expected": {
+        "primary": "security-osint-privacy",
+        "fallback": false,
+        "tags": [
+          "security-offensive",
+          "security-defensive"
+        ]
+      },
+      "fallbackTitle": "Misc & Other"
+    },
+    {
+      "name": "jedisct1/dsvpn",
+      "description": "A Dead Simple VPN.",
+      "language": "C",
+      "topics": [
+        "privacy",
+        "reallysimple",
+        "simple",
+        "vpn"
+      ],
+      "categories": [
+        {
+          "slug": "security-osint-privacy",
+          "title": "Security · OSINT & Privacy",
+          "order": 5,
+          "topics": [
+            "privacy"
+          ],
+          "keywords": [
+            "privacy"
+          ],
+          "language": false,
+          "score": 5
+        },
+        {
+          "slug": "homelab-infra",
+          "title": "Homelab & Infrastructure",
+          "order": 8,
+          "topics": [
+            "vpn"
+          ],
+          "keywords": [
+            "vpn"
+          ],
+          "language": false,
+          "score": 5
+        }
+      ],
+      "expected": {
+        "primary": "security-osint-privacy",
+        "fallback": false,
+        "tags": [
+          "homelab-infra"
+        ]
+      },
+      "fallbackTitle": "Misc & Other"
+    },
+    {
+      "name": "WiredPulse/PowerShell",
+      "description": "A series of scripts",
+      "language": "PowerShell",
+      "topics": [],
+      "categories": [
+        {
+          "slug": "security-windows-ad",
+          "title": "Security · Windows & Active Directory",
+          "order": 7,
+          "topics": [],
+          "keywords": [],
+          "language": true,
+          "score": 1
+        }
+      ],
+      "expected": {
+        "primary": "misc-tools",
+        "fallback": true,
+        "tags": []
+      },
+      "fallbackTitle": "Misc & Other"
+    }
+  ]
+}
