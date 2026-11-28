@@ -83,3 +83,19 @@ repository.
   nothing beyond the rate-limit hash (ADR 0023).
 - **Renovate picks up `gsap` with no extra configuration.** The 4.x major,
   in beta at the time of writing, will arrive as its own PR.
+- **Later uses of the same rules** (no CSP change for any of them):
+  - **The home's "verified boot".** A first-visit-per-session layer measures
+    the site in the visitor's browser and carries each value into the home.
+    It sits over the already painted home, so the LCP is unchanged. It is
+    skippable and never shown without JS or with reduced motion.
+  - **The live 3D map** on `/este-site/`. It shares the `three` chunk with the
+    homelab scene.
+  - **Cross-document View Transitions with continuity.** Each element carries
+    `data-vt`, and the names are listed in `global.css`, because a
+    `style="view-transition-name: …"` attribute would need `'unsafe-inline'`.
+  - **A site-wide x-ray mode.** The page annotates its own loads, headers and
+    storage.
+- **Every style these add lives in `global.css` or a component's own sheet,
+  never a new render-blocking sheet on the home.** Each extra stylesheet cost
+  ~150 ms of simulated mobile LCP, measured and reverted before merge.
+

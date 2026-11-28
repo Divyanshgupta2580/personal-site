@@ -1,0 +1,301 @@
+---
+/**
+ * "O mapa ao vivo" (Visão geral de Este site): os componentes reais do
+ * sistema — a zona da Cloudflare (WAF, Pages, Worker, KV), as APIs que o
+ * Worker lê, o GitHub que faz o deploy, o sensor do honeypot à parte — e,
+ * em 3D, os pedidos a chegar e os que a firewall trava, ao ritmo real.
+ *
+ * Camadas:
+ *   1. Sem JS / sem WebGL / ecrã estreito: a lista de componentes, cada um
+ *      com a sua página (links normais). É o mesmo mapa, em texto.
+ *   2. Ecrã largo com WebGL: a lista passa a ser os rótulos da cena 3D
+ *      (os mesmos <a>, posicionados por cima do canvas, focáveis por ordem).
+ *      O three.js descarrega-se (import()) quando a secção se aproxima.
+ *      Em ecrãs estreitos, só com o botão "Ver em 3D".
+ *   3. Com prefers-reduced-motion: a cena desenha-se parada.
+ * O hero da home transforma-se nesta caixa na transição de página
+ * (data-vt="site-map", /view-transitions.css). Dados: scripts/site-map.js.
+ */
+import { API_BASE, type Lang } from '../../config';
+import { t } from '../../i18n/ui';
+import { routes } from '../../i18n/routes';
+import { SITE_MAP, mapIssues, nodeHref } from '../../scripts/site-map.js';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const m = t(lang).site.map;
+
+const issues = mapIssues(SITE_MAP, routes);
+if (issues.length) throw new Error(`site-map: ${issues.join('; ')}`);
+
+type NodeId = keyof typeof m.nodes;
+const nodes = SITE_MAP.nodes.map((n) => ({
+  id: n.id,
+  href: nodeHref(n, routes, lang),
+  ...m.nodes[n.id as NodeId],
+}));
+const strings = {
+  legendStopped: m.legendStopped,
+  legendStoppedLapse: m.legendStoppedLapse,
+  workerOk: m.workerOk,
+  workerDown: m.workerDown,
+  loading3d: m.loading3d,
+  no3d: m.no3d,
+};
+---
+
+<section aria-labelledby="h-map" class="sm" id="site-map" data-api={API_BASE} data-strings={JSON.stringify(strings)} data-map={JSON.stringify(SITE_MAP)}>
+  <div class="section-title"><h2 id="h-map">{m.title}</h2></div>
+  <p class="arch-body">{m.intro}</p>
+
+  <div class="sm-stage" data-vt="site-map" data-xray="siteMap" data-xray-chunk="site-map-scene,three.module">
+    <canvas class="sm-canvas" role="img" aria-label={m.sceneLabel} hidden></canvas>
+    <span class="sm-zone mono" data-node="__zone" aria-hidden="true" hidden>{m.zone}</span>
+    <ul class="sm-list">
+      {nodes.map((n) => (
+        <li>
+          {n.href ? (
+            <a class="sm-node" data-node={n.id} href={n.href}><b class="mono">{n.name}</b><span class="sm-desc">{n.desc}</span></a>
+          ) : (
+            <span class="sm-node" data-node={n.id}><b class="mono">{n.name}</b><span class="sm-desc">{n.desc}</span></span>
+          )}
+        </li>
+      ))}
+    </ul>
+    <div class="sm-rot" hidden>
+      <button type="button" class="btn ghost small" data-rot="-1" aria-label={m.rotateLeft}>⟲</button>
+      <button type="button" class="btn ghost small" data-rot="1" aria-label={m.rotateRight}>⟳</button>
+    </div>
+  </div>
+
+  <ul class="sm-legend mono">
+    <li class="sm-status" aria-live="polite"><i class="sm-led" aria-hidden="true"></i><span data-worker>{m.workerPending}</span></li>
+    <li><i class="sm-sw green" aria-hidden="true"></i>{m.legendRequest}</li>
+    <li data-stopped hidden><i class="sm-sw red" aria-hidden="true"></i><span></span></li>
+    <li><i class="sm-sw dashed" aria-hidden="true"></i>{m.legendRead}</li>
+  </ul>
+  <button type="button" class="btn ghost small sm-3d" data-sm-3d hidden>{m.view3d}</button>
+</section>
+
+<script>
+  import { fetchJsonOnce } from '../../scripts/fetch-once.js';
+  import { firewallStopped, pulseCadence } from '../../scripts/home-proof.js';
+  import type { SiteMapScene } from './site-map-scene';
+
+  const root = document.getElementById('site-map');
+  if (root) {
+    const S = JSON.parse(root.dataset.strings ?? '{}');
+    const map = JSON.parse(root.dataset.map ?? '{}');
+    const api = root.dataset.api ?? '';
+    const stage = root.querySelector<HTMLElement>('.sm-stage')!;
+    const canvas = stage.querySelector('canvas')!;
+    const btn = root.querySelector<HTMLButtonElement>('[data-sm-3d]')!;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const wide = window.matchMedia('(min-width: 900px)');
+    const hasGl = 'WebGLRenderingContext' in window;
+    let scene: SiteMapScene | null = null;
+    let worker: 'ok' | 'down' | 'pending' = 'pending';
+    let cadence: { periodSec: number | null; speedup: number | null } | null = null;
+
+    // Estado do Worker (o mesmo /api/health da secção Estado: um pedido só).
+    fetchJsonOnce(`${api}/api/health`).then(() => 'ok' as const, () => 'down' as const).then((state: 'ok' | 'down') => {
+      worker = state;
+      root.querySelector('[data-worker]')!.textContent = state === 'ok' ? S.workerOk : S.workerDown;
+      root.querySelector('.sm-status')!.setAttribute('data-state', state);
+      scene?.setWorker(state);
+    });
+    // Ritmo real dos pedidos travados (o mesmo cálculo do traço da home).
+    fetchJsonOnce(`${api}/api/threat-intel`).then((doc: unknown) => {
+      const c = pulseCadence(firewallStopped(doc));
+      if (!c || c.periodSec === null) return;
+      cadence = { periodSec: c.periodSec, speedup: c.speedup };
+      const li = root.querySelector<HTMLElement>('[data-stopped]')!;
+      li.querySelector('span')!.textContent = (c.speedup ?? 1) > 1
+        ? S.legendStoppedLapse.replace('{f}', String(c.speedup))
+        : S.legendStopped;
+      li.hidden = false;
+      scene?.setCadence(cadence);
+    }, () => {});
+
+    async function mount() {
+      btn.disabled = true;
+      btn.textContent = S.loading3d;
+      try {
+        const { mountSiteMap } = await import('./site-map-scene');
+        const labels = new Map<string, HTMLElement>();
+        for (const el of stage.querySelectorAll<HTMLElement>('[data-node]')) labels.set(el.dataset.node!, el);
+        canvas.hidden = false;
+        stage.classList.add('is-3d');
+        root!.querySelector<HTMLElement>('.sm-zone')!.hidden = false;
+        scene = mountSiteMap(stage, canvas, { map, labels, still: () => still.matches });
+        if (!scene) throw new Error('webgl');
+        root!.querySelector<HTMLElement>('.sm-rot')!.hidden = false;
+        btn.hidden = true;
+        scene.setWorker(worker);
+        scene.setCadence(cadence);
+        for (const b of stage.querySelectorAll<HTMLButtonElement>('[data-rot]')) {
+          b.addEventListener('click', () => scene?.rotate(Number(b.dataset.rot) as 1 | -1));
+        }
+      } catch {
+        canvas.hidden = true;
+        stage.classList.remove('is-3d');
+        root!.querySelector<HTMLElement>('.sm-zone')!.hidden = true;
+        btn.hidden = false;
+        btn.textContent = S.no3d;
+      }
+    }
+
+    if (hasGl) {
+      if (wide.matches) {
+        // Ecrã largo: o mapa 3D é o objetivo da página — carrega quando a
+        // secção se aproxima, sem clique.
+        const io = new IntersectionObserver(([e]) => {
+          if (!e.isIntersecting) return;
+          io.disconnect();
+          mount();
+        }, { rootMargin: '300px 0px' });
+        io.observe(stage);
+      } else {
+        btn.hidden = false;
+        btn.addEventListener('click', mount, { once: true });
+      }
+    }
+  }
+</script>
+
+<style>
+  .sm-stage {
+    position: relative;
+    margin-top: 0.9rem;
+  }
+  .sm-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: 0.5rem;
+  }
+  .sm-node {
+    display: block;
+    height: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-raise);
+    color: var(--text);
+    text-decoration: none;
+  }
+  a.sm-node:hover,
+  a.sm-node:focus-visible {
+    border-color: var(--accent);
+  }
+  .sm-node b {
+    display: block;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .sm-desc {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  /* Com a cena 3D: a mesma lista vira rótulos por cima do canvas. */
+  .sm-canvas {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+  }
+  .sm-stage.is-3d .sm-list {
+    display: contents;
+  }
+  .sm-stage.is-3d .sm-node,
+  .sm-zone {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: auto;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    white-space: nowrap;
+    font-size: 0.8rem;
+  }
+  .sm-stage.is-3d .sm-node {
+    border-color: var(--border);
+  }
+  .sm-stage.is-3d .sm-desc {
+    /* Fica para leitores de ecrã; no 3D só o nome é visível. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sm-zone {
+    color: var(--muted);
+    border: 0;
+  }
+  .sm-zone[hidden] {
+    display: none;
+  }
+  .sm-rot {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    display: flex;
+    gap: 0.4rem;
+  }
+  .sm-rot[hidden],
+  .sm-3d[hidden] {
+    display: none;
+  }
+  .sm-legend {
+    list-style: none;
+    padding: 0;
+    margin: 0.7rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.2rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .sm-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .sm-legend li[hidden] {
+    display: none;
+  }
+  .sm-sw {
+    display: inline-block;
+    width: 1.1rem;
+    height: 0;
+    border-top: 2px solid var(--accent);
+  }
+  .sm-sw.red {
+    border-top-color: var(--danger);
+  }
+  .sm-sw.dashed {
+    border-top: 2px dashed var(--muted);
+  }
+  .sm-led {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--accent-2);
+  }
+  .sm-status[data-state='ok'] .sm-led {
+    background: var(--accent);
+  }
+  .sm-status[data-state='down'] .sm-led {
+    background: var(--danger);
+  }
+  .sm-3d {
+    margin-top: 0.7rem;
+  }
+</style>

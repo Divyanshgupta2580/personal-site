@@ -91,6 +91,7 @@ const personSchema = {
   url: SITE_URL,
   sameAs: [SITE.github, SITE.linkedin, SITE.credly].filter(Boolean),
 };
+import XRay from '../components/site/XRay.astro';
 ---
 
 <html lang={lang}>
@@ -262,6 +263,7 @@ const personSchema = {
           {' '}
           <a href={SITE.repo} rel="noopener">GitHub</a>.
         </span>
+        <XRay lang={lang} />
       </div>
     </footer>
 

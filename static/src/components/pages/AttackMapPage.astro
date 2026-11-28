@@ -47,7 +47,7 @@ const jsStrings = {
         <p class="note am-scope">{m.selfNote} <a href={routes.cloudflare[lang]}>{m.selfLink}</a>.</p>
         <p class="hp-loading" id="am-self-status" role="status">{m.loading}</p>
         <div id="am-self-body" hidden>
-          <figure class="am-figure" data-globe="self">
+          <figure class="am-figure" data-xray="globe" data-xray-chunk="globe-canvas" data-globe="self">
             <canvas class="am-globe" role="img" aria-label={m.selfGlobeLabel}></canvas>
             <figcaption class="am-caption">
               <span class="am-legend">
@@ -83,7 +83,7 @@ const jsStrings = {
         <p class="note warn am-scope">{m.worldNote}</p>
         <p class="hp-loading" id="am-world-status" role="status">{m.loading}</p>
         <div id="am-world-body" hidden>
-          <figure class="am-figure" data-globe="world">
+          <figure class="am-figure" data-xray="globe" data-xray-chunk="globe-canvas" data-globe="world">
             <canvas class="am-globe" role="img" aria-label={m.globeLabel}></canvas>
             <figcaption class="am-caption">
               <span class="am-legend">
