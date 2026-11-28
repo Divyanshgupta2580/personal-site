@@ -44,6 +44,11 @@ That scale is deliberate; see
 | **Verified boot** — on the first visit of a session, the home checks the site live in your browser (DNS, TLS, headers, firewall rate, last deploy) and carries each value into place; skippable, never with reduced motion | `/` | `/api/mirror`, `/api/threat-intel` |
 | **Live map** — the real infrastructure in 3D (three.js, loaded near the section), each object linking to its page, with live Worker state and the real firewall rate | `/este-site/` | `/api/health`, `/api/threat-intel` |
 | **X-ray mode** — any page annotates itself: requests and bytes by type, third parties (none), headers against the contract, CSP violations, storage, and what each component loaded | footer, every page | No |
+| **Try to break this** — nine classic attacks run against the page in your browser (inline script, innerHTML, eval, external script, iframe, fetch out, inline style, Worker, `<base>`) and the browser blocks each live, naming the CSP directive or Trusted Types sink; only runs when the CSP is in force | `/este-site/provas/` | No |
+| **Tool micro-demos and request counter** — each tool tile runs its real logic on a known vector (RFC 1321, HIBP prefix, this site's CSP…); each tool page counts the requests that could carry your data, live | `/ferramentas/` | No |
+| **Sweeping radar** — the Radar feed on a radar: a sector per source, distance = age, hover to read, click to open | `/radar/` | `/api/radar` |
+| **Project constellation** — how the projects really connect (documented flows only), drawn on scroll | `/projetos/` | No |
+| **Star galaxy** — the 751-repo catalog as clusters; zoom into one to filter the list | `/links/` | No |
 | **Honeypot summary** — aggregates from the external sensor's daily archive (published addresses, sessions, ATT&CK techniques, recognised tooling), collected by the Worker every 6 h; no IP address passes through this site | `/projetos/threat-intel/` | `/api/intel` |
 | **Certificate Transparency watch** — certificates issued for the domain, checked against the expected CAs | `/este-site/provas/` | `/api/ct` |
 | **Radar** — cybersecurity alerts (CNCS, CERT-EU, NCSC UK, CISA KEV) and news, aggregated from RSS by the Worker every 6 h | `/radar/` | `/api/radar` |
