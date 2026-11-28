@@ -96,6 +96,10 @@ const jsStrings = {
   }
   .rs-canvas {
     display: block;
+    /* O mesmo tamanho que radar-scope-canvas.ts calcula: o espaço fica
+       reservado antes de o módulo chegar (sem deslocar a lista). */
+    width: min(100%, 560px);
+    aspect-ratio: 1;
     max-width: 100%;
     touch-action: manipulation;
   }
@@ -297,9 +301,10 @@ const jsStrings = {
   async function drawScope(doc: { items: RadarItem[]; sources: RadarSource[] }) {
     const fig = document.getElementById('radar-scope');
     if (!fig) return;
+    // Visível já (com o espaço reservado pelo CSS), não depois do import().
+    fig.hidden = false;
     try {
       const { mountScope } = await import('../radar-scope-canvas');
-      fig.hidden = false;
       const still = window.matchMedia('(prefers-reduced-motion: reduce)');
       const shown = mountScope(fig, doc, { fmtDate: (d: Date) => fmtDate.format(d), still: () => still.matches, ringLabels: S.scopeRings });
       if (!shown) { fig.hidden = true; return; }
