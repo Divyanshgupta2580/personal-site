@@ -3,7 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import type { Lang } from '../../config';
 import { t } from '../../i18n/ui';
 import { routes, toolUrl } from '../../i18n/routes';
-import { TOOLS } from '../../lib/tools';
+import { TOOLS, toolGroup, type ToolGroup } from '../../lib/tools';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -12,7 +12,13 @@ const { lang } = Astro.props;
 const dict = t(lang);
 const other: Lang = lang === 'pt' ? 'en' : 'pt';
 
-const tools = TOOLS.map((tool) => ({ ...tool, ...dict.tools[tool.slug] }));
+const tools = TOOLS.map((tool) => ({ ...tool, group: toolGroup(tool), ...dict.tools[tool.slug] }));
+// Três grupos, pela pergunta que interessa a quem visita: os meus dados saem
+// do browser? Os jogos à parte (também client-side), porque se usam de outra
+// maneira: treino, não utilitário.
+const GROUPS: ToolGroup[] = ['client', 'server', 'game'];
+const groups = GROUPS.map((id) => ({ id, ...dict.tools.groups[id], tools: tools.filter((x) => x.group === id) }));
+const badge = (g: ToolGroup) => g === 'server' ? dict.tools.serverBadge : g === 'game' ? `${dict.tools.gameBadge} · ${dict.tools.clientBadge}` : dict.tools.clientBadge;
 // A demo do analisador de CSP analisa a CSP que este site envia (public/_headers).
 const csp = readFileSync(fileURLToPath(new URL('../../../public/_headers', import.meta.url)), 'utf8')
   .split('\n').find((l) => l.trim().startsWith('Content-Security-Policy:'))
@@ -25,21 +31,45 @@ const csp = readFileSync(fileURLToPath(new URL('../../../public/_headers', impor
     <p class="intro">{dict.tools.intro}</p>
   </div>
 
-  {/* O mesmo mosaico de glifos da Home, aqui com as 8 (4×2 em desktop) e o
-     badge client-side/servidor no fundo de cada mosaico. */}
-  <div class="tool-tiles tool-tiles-index" id="tool-demos" data-csp={csp} data-words={JSON.stringify(dict.tools.demoWords)} data-xray="toolDemos" data-xray-chunk="tool-demos">
-    {tools.map((tool) => (
-      <a href={toolUrl(lang, tool.slug)}>
-        <span class="glyph" aria-hidden="true">{tool.glyph}</span>
-        <h2 class="name" data-vt={`tool-${tool.slug}`}>{tool.name}</h2>
-        <span class="desc">{tool.desc}</span>
-        {/* Micro-demo: a lógica real da ferramenta com um vetor conhecido
-           (scripts/tool-demos.js). Espaço reservado: não há salto de layout. */}
-        <span class="demo mono" data-demo={tool.slug} aria-hidden="true"></span>
-        <span class={`kind badge ${tool.kind === 'server' ? 'amber' : ''}`}>
-          {tool.kind === 'server' ? dict.tools.serverBadge : dict.tools.clientBadge}
-        </span>
-      </a>
+  {/* O mesmo mosaico de glifos da Home, em três grupos (onde corre cada
+     ferramenta), cada um com o seu pictograma de fluxo e a sua cor. */}
+  <div class="tool-groups" id="tool-demos" data-csp={csp} data-words={JSON.stringify(dict.tools.demoWords)} data-xray="toolDemos" data-xray-chunk="tool-demos">
+    {groups.map((g) => (
+      <section class={`tool-group g-${g.id}`} aria-labelledby={`tg-${g.id}`}>
+        <header class="tg-head">
+          <svg class="tg-flow" viewBox="0 0 132 28" aria-hidden="true">
+            <rect class="tg-box" x="1" y="4" width="58" height="20" rx="4" />
+            <text x="30" y="18" text-anchor="middle">{g.from}</text>
+            {g.to ? (
+              <>
+                <path class="tg-wire" d="M60 14 H72" />
+                <circle class="tg-pkt" cx="66" cy="14" r="2.2" />
+                <rect class="tg-box" x="73" y="4" width="58" height="20" rx="4" />
+                <text x="102" y="18" text-anchor="middle">{g.to}</text>
+              </>
+            ) : g.id === 'game' ? (
+              <path class="tg-play" d="M74 6 L90 14 L74 22 Z" />
+            ) : (
+              <path class="tg-lock" d="M70 13 h14 v10 h-14 Z M73 13 v-3 a4 4 0 0 1 8 0 v3" />
+            )}
+          </svg>
+          <h2 id={`tg-${g.id}`}>{g.title} <span class="tg-n mono">{g.tools.length}</span></h2>
+          <p>{g.desc}</p>
+        </header>
+        <div class="tool-tiles tool-tiles-index">
+          {g.tools.map((tool) => (
+            <a href={toolUrl(lang, tool.slug)}>
+              <span class="glyph" aria-hidden="true">{tool.glyph}</span>
+              <h3 class="name" data-vt={`tool-${tool.slug}`}>{tool.name}</h3>
+              <span class="desc">{tool.desc}</span>
+              {/* Micro-demo: a lógica real da ferramenta com um vetor conhecido
+                 (scripts/tool-demos.js). Espaço reservado: não há salto de layout. */}
+              <span class="demo mono" data-demo={tool.slug} aria-hidden="true"></span>
+              <span class={`kind badge g-${tool.group}`}>{badge(tool.group)}</span>
+            </a>
+          ))}
+        </div>
+      </section>
     ))}
   </div>
 
@@ -156,8 +186,72 @@ const csp = readFileSync(fileURLToPath(new URL('../../../public/_headers', impor
     background: currentColor;
     vertical-align: 0.1em;
   }
+  /* Grupos: só no browser em 3×2; servidor e jogos lado a lado (2 + 2). */
+  .tool-groups {
+    display: grid;
+    gap: 2.2rem 1.6rem;
+  }
   @media (min-width: 960px) {
-    .tool-tiles-index { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tool-groups { grid-template-columns: 1fr 1fr; }
+    .tool-group.g-client { grid-column: 1 / -1; }
+    .tool-group:not(.g-client) .tool-tiles-index { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .tg-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.9rem;
+    align-items: center;
+    margin-bottom: 0.9rem;
+  }
+  .tg-head h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .tg-head p {
+    grid-column: 2;
+    margin: 0.15rem 0 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .tg-n {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: normal;
+  }
+  .tg-flow {
+    grid-row: 1 / span 2;
+    width: 6.6rem;
+    height: auto;
+    font-family: var(--mono);
+    font-size: 9px;
+  }
+  .tg-flow text { fill: var(--text); }
+  .tg-box {
+    fill: var(--bg-raise);
+    stroke: var(--g);
+  }
+  .tg-wire { stroke: var(--g); stroke-dasharray: 2 2; }
+  .tg-pkt { fill: var(--g); }
+  .tg-play, .tg-lock { fill: none; stroke: var(--g); stroke-width: 1.6; stroke-linejoin: round; }
+  .tg-play { fill: color-mix(in srgb, var(--g) 25%, transparent); }
+  /* A cor do grupo: no pictograma, no glifo e no contorno ao passar. */
+  .g-client { --g: var(--accent); }
+  .g-server { --g: var(--accent-2); }
+  .g-game { --g: var(--accent-3); }
+  .tool-group .tool-tiles-index .glyph { color: var(--g); }
+  .tool-group .tool-tiles-index a { border-top: 2px solid color-mix(in srgb, var(--g) 55%, var(--border)); }
+  .tool-group .tool-tiles-index a:hover,
+  .tool-group .tool-tiles-index a:focus-visible { border-color: var(--g); }
+  /* O pacote vai e volta entre o browser e o Worker. */
+  @media (prefers-reduced-motion: no-preference) {
+    .tg-pkt { animation: tg-pkt 1.8s ease-in-out infinite alternate; }
+  }
+  @keyframes tg-pkt {
+    from { transform: translateX(-5px); }
+    to { transform: translateX(5px); }
+  }
+  @media (max-width: 639px) {
+    .tg-flow { width: 5.2rem; }
   }
   @media (max-width: 639px) {
     .tool-tiles-index a { grid-template-rows: none; }

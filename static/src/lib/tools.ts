@@ -8,16 +8,24 @@
  * Ordem: primeiro as ferramentas que distinguem o site (o espelho, a
  * análise de CSP e de cabeçalhos, os jogos de phishing), depois os
  * utilitários que se encontram em qualquer lado.
+ *
+ * game: os jogos de treino (também client-side). O índice agrupa por
+ * toolGroup(): só no browser, com servidor, jogos.
  */
 export const TOOLS = [
   { slug: 'mirror', glyph: '⇄', kind: 'server' },
   { slug: 'csp', glyph: '{}', kind: 'client' },
   { slug: 'email-headers', glyph: '@', kind: 'client' },
-  { slug: 'phishing', glyph: '⚑', kind: 'client' },
-  { slug: 'link-game', glyph: '↗', kind: 'client' },
+  { slug: 'phishing', glyph: '⚑', kind: 'client', game: true },
+  { slug: 'link-game', glyph: '↗', kind: 'client', game: true },
   { slug: 'exif', glyph: '◎', kind: 'client' },
   { slug: 'pwned', glyph: '⊘', kind: 'server' },
   { slug: 'subnets', glyph: '⌗', kind: 'client' },
   { slug: 'hashes', glyph: '#', kind: 'client' },
   { slug: 'passwords', glyph: '⚿', kind: 'client' },
 ] as const;
+
+export type ToolGroup = 'client' | 'server' | 'game';
+export function toolGroup(tool: (typeof TOOLS)[number]): ToolGroup {
+  return 'game' in tool && tool.game ? 'game' : tool.kind;
+}
