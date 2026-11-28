@@ -5,6 +5,7 @@ import StatusBadge from '../site/StatusBadge.astro';
 import SiteLayers from '../SiteLayers.astro';
 import PerformancePanel from '../site/PerformancePanel.astro';
 import RequestPath from '../site/RequestPath.astro';
+import SiteMap from '../site/SiteMap.astro';
 import { getEntry, render } from 'astro:content';
 import { API_BASE, INFRA, type Lang } from '../../config';
 import { t } from '../../i18n/ui';
@@ -58,6 +59,9 @@ const jsStrings = {
 <BaseLayout lang={lang} title={s.overviewMetaTitle} altUrl={routes.siteOverview[other]} active="siteOverview">
   <SiteLayers lang={lang} current="overview" />
   <div class="page-head">
+    {/* Sem data-vt="proj-este-site": a chegada a esta página já transforma o
+       mapa do hero no mapa ao vivo (data-vt="site-map"), e o Chromium aborta
+       a transição quando os dois pares se transformam juntos. */}
     <h1>{s.overviewTitle}</h1>
     <p class="intro">{s.overviewIntro}</p>
   </div>
@@ -86,6 +90,8 @@ const jsStrings = {
       </ul>
     </Widget>
   </section>
+
+  <SiteMap lang={lang} />
 
   <section aria-labelledby="h-arch">
     <div class="section-title"><h2 id="h-arch">{s.archTitle}</h2></div>
@@ -150,6 +156,7 @@ const jsStrings = {
 
 <script>
   import { relativeTime } from '../../scripts/observability.js';
+  import { fetchJsonOnce } from '../../scripts/fetch-once.js';
 
   const data = document.getElementById('ss-data');
   const S = JSON.parse(data?.dataset.strings ?? '{}');
@@ -177,8 +184,8 @@ const jsStrings = {
   async function checkWorker() {
     const base = data?.dataset.api ?? '';
     try {
-      const res = await fetch(`${base}/api/health`, { headers: { accept: 'application/json' } });
-      const ok = res.ok && (res.headers.get('content-type') ?? '').includes('application/json');
+      // fetchJsonOnce: o mapa ao vivo pede o mesmo /api/health; sai um pedido só.
+      const ok = await fetchJsonOnce(`${base}/api/health`).then(() => true, () => false);
       setState('ss-worker', ok ? 'ok' : 'down', ok ? S.stateOperational : S.stateDown);
       setState('ss-overall', ok ? 'ok' : 'warn', ok ? S.stateOperational : S.stateDegraded);
     } catch {

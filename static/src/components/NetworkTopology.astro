@@ -7,7 +7,7 @@
 // mantém-se disciplinado.
 ---
 
-<div class="net-bg" aria-hidden="true">
+<div class="net-bg" aria-hidden="true" data-vt="site-map" data-xray="topology">
   <svg viewBox="0 0 660 340" preserveAspectRatio="xMidYMid slice" focusable="false">
     <!-- linhas base -->
     <path class="edge" d="M-10 296 H120 L200 216 H420 L500 136 H670" />
@@ -42,5 +42,8 @@
     <circle class="node live" cx="300" cy="160" r="4" />
     <circle class="node live b2" cx="420" cy="216" r="4" />
     <circle class="node live b3" cx="280" cy="180" r="4" />
+    <!-- rótulo do nó "borda": o Arranque verificado escreve aqui o data
+         center da Cloudflare que serviu esta visita (ex.: LIS) -->
+    <text class="net-label" id="net-edge-label" x="308" y="152"></text>
   </svg>
 </div>

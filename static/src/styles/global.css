@@ -981,6 +981,23 @@ a.card:hover {
   color: var(--muted);
   font-size: 0.8rem;
 }
+/* Ligação ao mapa ao vivo (Este site), na linha da etiqueta da faixa. */
+.proof-map {
+  margin-left: auto;
+  color: var(--accent);
+  text-decoration: none;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.proof-map:hover {
+  text-decoration: underline;
+}
+/* Rótulo do nó "borda" do mapa do hero (escrito pelo Arranque verificado). */
+.net-bg .net-label {
+  fill: var(--accent);
+  font-family: var(--mono);
+  font-size: 13px;
+}
 .proof-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2912,6 +2929,31 @@ main > section > p:not([class]), main > p:not([class]) {
   .site-nav {
     view-transition-name: site-nav;
   }
+  /* Continuidade entre páginas: o título de um projeto ou ferramenta na
+     lista transforma-se no título da página dele, e o mapa do hero no mapa
+     ao vivo de Este site. Cada elemento leva data-vt="<nome>" (a CSP não
+     deixa usar style="view-transition-name: …"); a lista de nomes aqui tem
+     de cobrir todos os projetos e ferramentas — test/view-transitions.test.mjs
+     verifica-o. Sem suporte (Firefox), a navegação fica normal. */
+  [data-vt="proj-este-site"] { view-transition-name: proj-este-site; }
+  [data-vt="proj-homelab"] { view-transition-name: proj-homelab; }
+  [data-vt="proj-star-organizer"] { view-transition-name: proj-star-organizer; }
+  [data-vt="proj-threat-intel"] { view-transition-name: proj-threat-intel; }
+  [data-vt="tool-mirror"] { view-transition-name: tool-mirror; }
+  [data-vt="tool-csp"] { view-transition-name: tool-csp; }
+  [data-vt="tool-email-headers"] { view-transition-name: tool-email-headers; }
+  [data-vt="tool-phishing"] { view-transition-name: tool-phishing; }
+  [data-vt="tool-link-game"] { view-transition-name: tool-link-game; }
+  [data-vt="tool-exif"] { view-transition-name: tool-exif; }
+  [data-vt="tool-pwned"] { view-transition-name: tool-pwned; }
+  [data-vt="tool-subnets"] { view-transition-name: tool-subnets; }
+  [data-vt="tool-hashes"] { view-transition-name: tool-hashes; }
+  [data-vt="tool-passwords"] { view-transition-name: tool-passwords; }
+  [data-vt="site-map"] { view-transition-name: site-map; }
+  ::view-transition-group(*) {
+    animation-duration: 0.32s;
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
 
   .atk-cell {
     animation: cell-on 0.45s ease-out both;
@@ -2950,5 +2992,124 @@ main > section > p:not([class]), main > p:not([class]) {
   from {
     opacity: 0;
     translate: 0 14px;
+  }
+}
+
+/* ---------- Arranque verificado (BootSequence.astro) ----------
+   Camada por cima da home na primeira visita da sessão. Aqui e não no
+   componente: uma folha de estilos à parte era mais um pedido a bloquear a
+   primeira pintura da home. Sem JS ou com reduced-motion nem aparece. */
+.boot {
+  display: none;
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .boot {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    padding: 1rem;
+    background: color-mix(in srgb, var(--bg) 96%, transparent);
+    /* Entra com um atraso curto: se o script disser que já se viu nesta
+       sessão, a camada sai antes de aparecer. */
+    animation: boot-in 0.16s 0.09s both cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+@keyframes boot-in {
+  from {
+    opacity: 0;
+  }
+}
+.boot-panel {
+  width: min(34rem, 100%);
+  background: var(--bg-raise);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+  font-size: 0.85rem;
+}
+.boot-panel p {
+  margin: 0;
+}
+.boot-ps {
+  color: var(--accent);
+}
+.boot-panel .boot-cmd {
+  color: var(--text);
+  margin-bottom: 0.7rem;
+}
+.boot-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.boot-row {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr auto;
+  align-items: baseline;
+  opacity: 0;
+  translate: 0 3px;
+  transition: opacity 0.16s ease-out, translate 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.boot-row.on {
+  opacity: 1;
+  translate: none;
+}
+.boot-label {
+  color: var(--muted);
+}
+.boot-dots {
+  border-bottom: 1px dotted var(--faint);
+  margin: 0 0.6rem 0.3em;
+}
+.boot-val {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.boot-val[data-status='ok'] {
+  color: var(--accent);
+}
+.boot-val[data-status='warn'] {
+  color: var(--danger);
+}
+.boot-panel .boot-foot {
+  margin-top: 0.8rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.boot-done {
+  color: var(--accent);
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+}
+.boot-done.on {
+  opacity: 1;
+}
+/* O clone que voa é criado por script, fora do âmbito do componente. */
+.boot-ghost {
+  position: fixed;
+  z-index: 1001;
+  color: var(--accent);
+  font-size: 0.85rem;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.boot-landed {
+  color: var(--accent) !important;
+  fill: var(--accent);
+  transition: color 0.3s ease-out;
+}
+@media (max-width: 420px) {
+  .boot-row {
+    grid-template-columns: 4.5rem 1fr auto;
+  }
+  .boot-panel {
+    font-size: 0.78rem;
   }
 }

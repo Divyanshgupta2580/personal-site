@@ -25,7 +25,7 @@ const tools = TOOLS.map((tool) => ({ ...tool, ...dict.tools[tool.slug] }));
     {tools.map((tool) => (
       <a href={toolUrl(lang, tool.slug)}>
         <span class="glyph" aria-hidden="true">{tool.glyph}</span>
-        <h2 class="name">{tool.name}</h2>
+        <h2 class="name" data-vt={`tool-${tool.slug}`}>{tool.name}</h2>
         <span class="desc">{tool.desc}</span>
         <span class={`kind badge ${tool.kind === 'server' ? 'amber' : ''}`}>
           {tool.kind === 'server' ? dict.tools.serverBadge : dict.tools.clientBadge}

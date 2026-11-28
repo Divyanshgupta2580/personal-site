@@ -29,7 +29,7 @@ const seconds = Math.round(Math.max(...cues.map((c) => c.end)));
 const weight = v.weight.replace('{kb}', String(kb)).replace('{s}', String(seconds));
 ---
 
-<figure class="vx" data-loop={loop ? '1' : undefined}>
+<figure class="vx" data-loop={loop ? '1' : undefined} data-xray="video" data-xray-chunk={`/video/${name}.mp4`}>
   <video
     class="vx-video"
     controls

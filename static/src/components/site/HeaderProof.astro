@@ -26,7 +26,7 @@ const strings = {
 };
 ---
 
-<figure class="hp" id="header-proof" data-strings={JSON.stringify(strings)} data-contract={JSON.stringify(contract)}>
+<figure class="hp" id="header-proof" data-xray="headerProof" data-strings={JSON.stringify(strings)} data-contract={JSON.stringify(contract)}>
   <figcaption class="hp-cap">{ev.proofCaption}</figcaption>
   <div class="hp-term mono" role="group" aria-label={ev.proofLabel}>
     <p class="hp-cmd"><span class="hp-ps" aria-hidden="true">$ </span>curl -sI {pageUrl}</p>

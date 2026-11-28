@@ -58,6 +58,7 @@ const explore = [
 ];
 
 const dateFmt = new Intl.DateTimeFormat(lang === 'pt' ? 'pt-PT' : 'en-GB', { dateStyle: 'medium' });
+import BootSequence from '../site/BootSequence.astro';
 ---
 
 <BaseLayout
@@ -65,6 +66,7 @@ const dateFmt = new Intl.DateTimeFormat(lang === 'pt' ? 'pt-PT' : 'en-GB', { dat
   title={dict.home.metaTitle}
   altUrl={routes.home[other]}
 >
+  <BootSequence lang={lang} />
   <section class="panel identity" aria-label={dict.home.identity}>
     <NetworkTopology />
     <div class="phead">
@@ -92,12 +94,13 @@ const dateFmt = new Intl.DateTimeFormat(lang === 'pt' ? 'pt-PT' : 'en-GB', { dat
   <aside
     class="proof"
     id="home-proof"
+    data-xray="proof"
     aria-label={dict.home.proof.label}
     data-api={API_BASE}
     data-lang={lang}
     data-strings={JSON.stringify(proofStrings)}
   >
-    <p class="proof-label mono"><span class="live-dot" aria-hidden="true"></span>{dict.home.proof.label}</p>
+    <p class="proof-label mono"><span class="live-dot" aria-hidden="true"></span>{dict.home.proof.label}<a class="proof-map" href={`${routes.siteOverview[lang]}#h-map`}>→ {dict.home.boot.mapLink}</a></p>
     <div class="proof-grid">
       <a class="proof-cell" href={routes.cloudflare[lang]}>
         <span class="n" id="proof-fw" aria-hidden="true">→</span>
@@ -177,7 +180,7 @@ const dateFmt = new Intl.DateTimeFormat(lang === 'pt' ? 'pt-PT' : 'en-GB', { dat
             <a href={projectUrl(lang, project.id.slice(3))}>
               <span class="idx" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <span class="body">
-                <span class="name">{project.data.title}</span>
+                <span class="name" data-vt={`proj-${project.id.slice(3)}`}>{project.data.title}</span>
                 <span class="desc">{project.data.description}</span>
               </span>
               <span class="tags" aria-hidden="true">{project.data.tags.join(' · ')}</span>
@@ -198,7 +201,7 @@ const dateFmt = new Intl.DateTimeFormat(lang === 'pt' ? 'pt-PT' : 'en-GB', { dat
       {tools.map((tool) => (
         <a href={toolUrl(lang, tool.slug)}>
           <span class="glyph" aria-hidden="true">{tool.glyph}</span>
-          <span class="name">{tool.name}</span>
+          <span class="name" data-vt={`tool-${tool.slug}`}>{tool.name}</span>
           <span class="desc">{tool.desc}</span>
         </a>
       ))}
@@ -224,6 +227,7 @@ const dateFmt = new Intl.DateTimeFormat(lang === 'pt' ? 'pt-PT' : 'en-GB', { dat
 <script>
   import { relativeTime } from '../../scripts/observability.js';
   import { firewallStopped, unexpectedCerts, pulseCadence } from '../../scripts/home-proof.js';
+  import { fetchJsonOnce } from '../../scripts/fetch-once.js';
 
   const root = document.getElementById('home-proof')!;
   const base = root.dataset.api ?? '';
@@ -257,9 +261,8 @@ const dateFmt = new Intl.DateTimeFormat(lang === 'pt' ? 'pt-PT' : 'en-GB', { dat
 
   async function fill(path: string, pick: (doc: unknown) => number | null, id: string, label: string, alarm = false): Promise<number | null> {
     try {
-      const res = await fetch(`${base}${path}`, { headers: { accept: 'application/json' } });
-      if (!res.ok || !(res.headers.get('content-type') ?? '').includes('application/json')) return null;
-      const value = pick(await res.json());
+      // fetchJsonOnce: o Arranque verificado pede o mesmo JSON; sai um pedido só.
+      const value = pick(await fetchJsonOnce(`${base}${path}`));
       if (value === null) return null;
       const n = document.getElementById(id)!;
       n.removeAttribute('aria-hidden');

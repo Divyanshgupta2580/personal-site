@@ -30,7 +30,7 @@ const entries = (await getCollection('projects', (e) => e.id.startsWith(`${lang}
       return (
         <div class="card">
           <span class="idx" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-          <h2><a class="stretch" href={projectUrl(lang, slug)}>{entry.data.title}</a></h2>
+          <h2 data-vt={`proj-${slug}`}><a class="stretch" href={projectUrl(lang, slug)}>{entry.data.title}</a></h2>
           <p>{entry.data.description}</p>
           <div class="meta">
             {entry.data.tags.map((tag) => <span class="badge">{tag}</span>)}

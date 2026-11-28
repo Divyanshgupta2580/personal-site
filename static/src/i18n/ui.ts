@@ -73,6 +73,40 @@ export const ui = {
       overviewIntro: 'Um site pessoal estático e bilingue, tratado como um sistema em produção.',
       archTitle: 'Como está montado',
       decisionsTitle: 'Porque foi feito assim',
+      // "O mapa ao vivo" (SiteMap.astro, scripts/site-map.js): os componentes
+      // reais do sistema, cada um com a sua página.
+      map: {
+        title: 'O mapa ao vivo',
+        intro:
+          'Os componentes reais deste site e de onde vêm os dados, como em docs/architecture.md. Cada objeto leva à página que o mostra por dentro. O estado do Worker e o ritmo dos pedidos travados pela firewall são medidos agora.',
+        legendRequest: 'verde: o caminho de um pedido até aqui',
+        legendStopped: 'vermelho: pedidos travados pela firewall, ao ritmo real dos últimos 7 dias',
+        legendStoppedLapse: 'vermelho: pedidos travados pela firewall, em câmara rápida (×{f}) do ritmo real dos últimos 7 dias',
+        legendRead: 'tracejado: o Worker só lê (APIs externas, o sensor do honeypot a cada 6 h)',
+        workerOk: 'Worker a responder',
+        workerDown: 'Worker sem resposta',
+        workerPending: 'a verificar o Worker…',
+        view3d: 'Ver em 3D',
+        loading3d: 'A carregar o mapa 3D…',
+        no3d: 'Este browser não tem WebGL disponível. A lista acima é o mesmo mapa.',
+        sceneLabel: 'Mapa 3D da infraestrutura do site, com os pedidos a chegar e os travados pela firewall',
+        rotateLeft: 'Rodar a vista para a esquerda',
+        rotateRight: 'Rodar a vista para a direita',
+        zone: 'zona Cloudflare',
+        nodes: {
+          visitor: { name: 'tu', desc: 'o teu browser: o pedido começa aqui' },
+          waf: { name: 'WAF', desc: 'a firewall da zona: bloqueia, desafia ou deixa passar' },
+          pages: { name: 'Pages', desc: 'o site estático, gerado no build' },
+          worker: { name: 'Worker', desc: 'a API: painéis, espelho, verificações' },
+          kv: { name: 'KV', desc: 'contadores agregados e cache' },
+          hibp: { name: 'HIBP', desc: 'passwords comprometidas (k-anonymity)' },
+          crtsh: { name: 'crt.sh', desc: 'Certificate Transparency' },
+          analytics: { name: 'CF Analytics', desc: 'tráfego e firewall da zona' },
+          radar: { name: 'Radar', desc: 'ataques no mundo e alertas' },
+          github: { name: 'GitHub', desc: 'código, CI e deploy a cada push para main' },
+          honeypot: { name: 'honeypot', desc: 'sensor à parte, numa VPS própria' },
+        },
+      },
       // "O teu pedido, etapa a etapa" (RequestPath.astro): o caminho deste
       // pedido, cada etapa com um valor medido nele.
       path: {
@@ -238,6 +272,43 @@ export const ui = {
       tlPeak: 'pico',
       tlLast: 'último',
       tiNoneYet: 'Nada ainda nesta janela.',
+    },
+    // Modo raio-X (XRay.astro, scripts/xray.js): a página anota-se a si
+    // própria — o que carregou, o que ficou por carregar, CSP, armazenamento.
+    xray: {
+      toggle: 'Raio-X',
+      toggleLabel: 'Ligar o modo raio-X: ver o que esta página carregou e porquê',
+      title: 'Raio-X desta página',
+      close: 'Fechar',
+      requests: '{n} pedidos · {kb}',
+      cached: '{n} vieram da cache',
+      byType: { doc: 'HTML', js: 'JS', css: 'CSS', img: 'imagens', media: 'vídeo', data: 'dados', font: 'fontes', other: 'outros' },
+      thirdNone: 'terceiros: nenhum (tudo vem de {origin})',
+      thirdSome: 'terceiros: {list}',
+      csp: 'cabeçalhos do contrato: {present}/{total}',
+      cspNa: 'cabeçalhos: não foi possível verificar',
+      violations: 'violações de CSP nesta visita: {n}',
+      cookiesNone: 'cookies: nenhum',
+      cookiesSome: 'cookies: {n}',
+      storage: 'armazenamento local: {keys}',
+      storageNone: 'armazenamento local: nada',
+      sessionKey: '{key} (sessão)',
+      fonts: 'fontes descarregadas: nenhuma (fontes do sistema)',
+      components: 'Componentes nesta página',
+      loaded: 'carregado · {kb}',
+      notLoaded: 'ainda não carregado: só quando é preciso',
+      noJs: 'sem JavaScript',
+      notes: {
+        topology: 'mapa do hero: SVG + CSS, 0 KB de JS',
+        proof: 'prova ao vivo: 2 pedidos ao Worker, números validados antes de mostrar',
+        requestPath: 'diagrama do pedido: GSAP, carregado só em desktop',
+        siteMap: 'mapa 3D: three.js, carregado quando a secção se aproxima',
+        headerProof: 'curl -sI: um HEAD à própria página, sem biblioteca',
+        homelab: 'cena 3D: three.js, só depois do clique',
+        globe: 'globo: canvas 2D, carregado quando aparece',
+        video: 'vídeo: MP4 sem som, preload="none"',
+        lab: 'Lab: janelas e terminal, só em desktop',
+      },
     },
     footer: {
       built: 'Construído com Astro. Código-fonte no',
@@ -507,6 +578,23 @@ export const ui = {
       // Faixa "prova ao vivo". Cada célula nasce no build com um convite
       // (teaser) e só passa a número quando o Worker responde com dados
       // válidos (scripts/home-proof.js) — nunca um 0 inventado.
+      // Arranque verificado (BootSequence.astro, scripts/boot.js): rótulos
+      // técnicos curtos, valores medidos nesta visita.
+      boot: {
+        title: 'a verificar danielmala.co',
+        dnsLabel: 'dns',
+        tlsLabel: 'tls',
+        headersLabel: 'headers',
+        firewallLabel: 'firewall',
+        deployLabel: 'deploy',
+        unavailable: 'indisponível',
+        cached: 'em cache',
+        prerendered: 'pré-carregada',
+        firewallValue: '{rate}/h travados · 7 d',
+        skip: 'qualquer tecla para saltar',
+        done: 'verificado',
+        mapLink: 'O mapa ao vivo deste site',
+      },
       proof: {
         label: 'Prova ao vivo',
         firewallTeaser: 'O que a firewall travou nos últimos 7 dias',
@@ -1214,6 +1302,40 @@ export const ui = {
       overviewIntro: 'A static, bilingual personal site, run like a production system.',
       archTitle: 'How it is put together',
       decisionsTitle: 'Why it was built this way',
+      // "The live map" (SiteMap.astro, scripts/site-map.js): the system's
+      // real components, each with its own page.
+      map: {
+        title: 'The live map',
+        intro:
+          'The real components of this site and where its data comes from, as in docs/architecture.md. Each object leads to the page that shows it from the inside. The Worker\'s state and the rate of requests stopped by the firewall are measured now.',
+        legendRequest: 'green: the path of a request to this page',
+        legendStopped: 'red: requests stopped by the firewall, at the real rate of the last 7 days',
+        legendStoppedLapse: 'red: requests stopped by the firewall, in time-lapse (×{f}) of the real rate of the last 7 days',
+        legendRead: 'dashed: the Worker only reads (external APIs, the honeypot sensor every 6 h)',
+        workerOk: 'Worker answering',
+        workerDown: 'Worker not answering',
+        workerPending: 'checking the Worker…',
+        view3d: 'View in 3D',
+        loading3d: 'Loading the 3D map…',
+        no3d: 'This browser has no WebGL available. The list above is the same map.',
+        sceneLabel: '3D map of the site\'s infrastructure, with requests arriving and the ones the firewall stops',
+        rotateLeft: 'Rotate the view left',
+        rotateRight: 'Rotate the view right',
+        zone: 'Cloudflare zone',
+        nodes: {
+          visitor: { name: 'you', desc: 'your browser: the request starts here' },
+          waf: { name: 'WAF', desc: 'the zone firewall: blocks, challenges or lets through' },
+          pages: { name: 'Pages', desc: 'the static site, generated at build time' },
+          worker: { name: 'Worker', desc: 'the API: panels, mirror, checks' },
+          kv: { name: 'KV', desc: 'aggregate counters and cache' },
+          hibp: { name: 'HIBP', desc: 'breached passwords (k-anonymity)' },
+          crtsh: { name: 'crt.sh', desc: 'Certificate Transparency' },
+          analytics: { name: 'CF Analytics', desc: 'the zone\'s traffic and firewall' },
+          radar: { name: 'Radar', desc: 'attacks worldwide and alerts' },
+          github: { name: 'GitHub', desc: 'code, CI and a deploy on every push to main' },
+          honeypot: { name: 'honeypot', desc: 'a separate sensor, on its own VPS' },
+        },
+      },
       // "Your request, step by step" (RequestPath.astro): the path this
       // request took, each step with a value measured on it.
       path: {
@@ -1373,6 +1495,43 @@ export const ui = {
       tlPeak: 'peak',
       tlLast: 'last',
       tiNoneYet: 'Nothing yet in this window.',
+    },
+    // X-ray mode (XRay.astro, scripts/xray.js): the page annotates itself —
+    // what it loaded, what it left unloaded, CSP, storage.
+    xray: {
+      toggle: 'X-ray',
+      toggleLabel: 'Turn on x-ray mode: see what this page loaded and why',
+      title: 'X-ray of this page',
+      close: 'Close',
+      requests: '{n} requests · {kb}',
+      cached: '{n} came from cache',
+      byType: { doc: 'HTML', js: 'JS', css: 'CSS', img: 'images', media: 'video', data: 'data', font: 'fonts', other: 'other' },
+      thirdNone: 'third parties: none (everything comes from {origin})',
+      thirdSome: 'third parties: {list}',
+      csp: 'contract headers: {present}/{total}',
+      cspNa: 'headers: could not check',
+      violations: 'CSP violations on this visit: {n}',
+      cookiesNone: 'cookies: none',
+      cookiesSome: 'cookies: {n}',
+      storage: 'local storage: {keys}',
+      storageNone: 'local storage: nothing',
+      sessionKey: '{key} (session)',
+      fonts: 'downloaded fonts: none (system fonts)',
+      components: 'Components on this page',
+      loaded: 'loaded · {kb}',
+      notLoaded: 'not loaded yet: only when needed',
+      noJs: 'no JavaScript',
+      notes: {
+        topology: 'hero map: SVG + CSS, 0 KB of JS',
+        proof: 'live evidence: 2 Worker requests, numbers validated before showing',
+        requestPath: 'request diagram: GSAP, loaded on desktop only',
+        siteMap: '3D map: three.js, loaded as the section approaches',
+        headerProof: 'curl -sI: a HEAD to this page, no library',
+        homelab: '3D scene: three.js, only after the click',
+        globe: 'globe: 2D canvas, loaded when it appears',
+        video: 'video: silent MP4, preload="none"',
+        lab: 'Lab: windows and terminal, desktop only',
+      },
     },
     footer: {
       built: 'Built with Astro. Source code on',
@@ -1631,6 +1790,23 @@ export const ui = {
       // "Live evidence" strip. Each cell is built as an invitation (teaser)
       // and only becomes a number when the Worker answers with valid data
       // (scripts/home-proof.js) — never an invented 0.
+      // Verified boot (BootSequence.astro, scripts/boot.js): short technical
+      // labels, values measured on this visit.
+      boot: {
+        title: 'verifying danielmala.co',
+        dnsLabel: 'dns',
+        tlsLabel: 'tls',
+        headersLabel: 'headers',
+        firewallLabel: 'firewall',
+        deployLabel: 'deploy',
+        unavailable: 'unavailable',
+        cached: 'cached',
+        prerendered: 'prerendered',
+        firewallValue: '{rate}/h stopped · 7 d',
+        skip: 'any key to skip',
+        done: 'verified',
+        mapLink: 'The live map of this site',
+      },
       proof: {
         label: 'Live evidence',
         firewallTeaser: 'What the firewall stopped in the last 7 days',

@@ -31,7 +31,7 @@ const showHomelabFlow = project.id.slice(3) === 'homelab';
   active="projects"
 >
   <div class="page-head">
-    <h1>{project.data.title}</h1>
+    <h1 data-vt={`proj-${project.id.slice(3)}`}>{project.data.title}</h1>
     <p class="intro">{project.data.description}</p>
   </div>
   {project.data.tags.length > 0 && (

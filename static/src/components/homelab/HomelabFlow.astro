@@ -37,7 +37,7 @@ const strings = {
 const reasons = Object.fromEntries(policy.rules.map((r, i) => [i, r.reason[lang]]));
 ---
 
-<section aria-labelledby="h-flow" class="hf" id="homelab-flow"
+<section aria-labelledby="h-flow" class="hf" id="homelab-flow" data-xray="homelab" data-xray-chunk="homelab-scene,three.module"
   data-policy={JSON.stringify(policy)} data-strings={JSON.stringify(strings)} data-reasons={JSON.stringify(reasons)}>
   <div class="section-title"><h2 id="h-flow">{h.flowTitle}</h2></div>
   <p class="arch-body">{h.flowIntro}</p>

@@ -41,6 +41,9 @@ That scale is deliberate; see
 | **Try the rule** — pick two homelab segments and see what the default-deny firewall does; optional 3D view (three.js, loaded on click) | `/projetos/homelab/` | No |
 | **Live `curl -sI`** — the page's own headers, fetched from your browser and checked against the header contract | `/este-site/provas/` | No |
 | **Explainer videos** — the honeypot pipeline, and a looping commit-to-production clip; pre-rendered MP4, no sound, PT/EN captions and a transcript | `/projetos/threat-intel/`, `/este-site/provas/` | No |
+| **Verified boot** — on the first visit of a session, the home checks the site live in your browser (DNS, TLS, headers, firewall rate, last deploy) and carries each value into place; skippable, never with reduced motion | `/` | `/api/mirror`, `/api/threat-intel` |
+| **Live map** — the real infrastructure in 3D (three.js, loaded near the section), each object linking to its page, with live Worker state and the real firewall rate | `/este-site/` | `/api/health`, `/api/threat-intel` |
+| **X-ray mode** — any page annotates itself: requests and bytes by type, third parties (none), headers against the contract, CSP violations, storage, and what each component loaded | footer, every page | No |
 | **Honeypot summary** — aggregates from the external sensor's daily archive (published addresses, sessions, ATT&CK techniques, recognised tooling), collected by the Worker every 6 h; no IP address passes through this site | `/projetos/threat-intel/` | `/api/intel` |
 | **Certificate Transparency watch** — certificates issued for the domain, checked against the expected CAs | `/este-site/provas/` | `/api/ct` |
 | **Radar** — cybersecurity alerts (CNCS, CERT-EU, NCSC UK, CISA KEV) and news, aggregated from RSS by the Worker every 6 h | `/radar/` | `/api/radar` |

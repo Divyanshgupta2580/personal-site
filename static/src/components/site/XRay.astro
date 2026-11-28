@@ -1,0 +1,156 @@
+---
+/**
+ * Modo raio-X (rodapé de todas as páginas): a página anota-se a si própria.
+ * Um painel com o que carregou (pedidos, KB por tipo, terceiros — nenhum),
+ * os cabeçalhos contra o contrato, as violações de CSP desta visita, cookies e
+ * armazenamento; e, por cima de cada componente marcado com data-xray, uma
+ * etiqueta com o que é e quanto pesou (ou "ainda não carregado").
+ *
+ * Aqui fica só o botão e o contador de violações (tem de existir desde o
+ * início da página). O painel é um import() ao primeiro clique
+ * (xray-panel.ts). Liga e desliga sem animação: é uma ação de teclado.
+ * Lógica pura em scripts/xray.js.
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { Lang } from '../../config';
+import { t } from '../../i18n/ui';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const x = t(lang).xray;
+const contract = JSON.parse(
+  readFileSync(fileURLToPath(new URL('../../../../.github/expected-headers.json', import.meta.url)), 'utf8'),
+).headers;
+---
+
+<button
+  type="button"
+  class="xray-toggle mono"
+  id="xray-toggle"
+  aria-pressed="false"
+  aria-label={x.toggleLabel}
+  data-lang={lang}
+  data-strings={JSON.stringify(x)}
+  data-contract={JSON.stringify(contract)}
+>{x.toggle}</button>
+
+<script>
+  // Contador de violações de CSP desde que este módulo correu; o
+  // ReportingObserver com buffered:true apanha também as anteriores (onde
+  // existe). O painel lê os dois e mostra o maior.
+  const violations = { events: 0 };
+  document.addEventListener('securitypolicyviolation', () => { violations.events += 1; });
+  let observer: ReportingObserver | null = null;
+  try {
+    observer = new ReportingObserver(() => {}, { types: ['csp-violation'], buffered: true });
+    observer.observe();
+  } catch {
+    observer = null;
+  }
+
+  const btn = document.getElementById('xray-toggle') as HTMLButtonElement | null;
+  if (btn) {
+    let panel: { toggle(): void } | null = null;
+    btn.addEventListener('click', async () => {
+      if (!panel) {
+        const { createXRay } = await import('./xray-panel');
+        panel = createXRay(btn, {
+          violations: () => Math.max(violations.events, observer ? observer.takeRecords().length : 0),
+        });
+      }
+      panel.toggle();
+    });
+  }
+</script>
+
+<style>
+  .xray-toggle {
+    background: none;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 0.75rem;
+    padding: 0.15rem 0.7rem;
+    cursor: pointer;
+  }
+  .xray-toggle:hover,
+  .xray-toggle[aria-pressed='true'] {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* Camada e painel criados por xray-panel.ts (fora do âmbito do Astro). */
+  :global(.xray-layer) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    z-index: 900;
+    pointer-events: none;
+  }
+  :global(.xray-box) {
+    position: absolute;
+    border: 1px dashed var(--accent);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+  }
+  :global(.xray-tag) {
+    position: absolute;
+    left: -1px;
+    top: -1.6rem;
+    max-width: min(28rem, 90vw);
+    padding: 0.1rem 0.45rem;
+    border-radius: 4px;
+    background: var(--accent);
+    color: #08120c;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  :global(.xray-panel) {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 950;
+    width: min(24rem, calc(100vw - 2rem));
+    max-height: min(32rem, calc(100vh - 2rem));
+    overflow: auto;
+    padding: 0.9rem 1rem;
+    background: var(--bg-raise);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--text);
+  }
+  :global(.xray-panel h2) {
+    font-size: 0.85rem;
+    margin: 0 0 0.6rem;
+    color: var(--accent);
+  }
+  :global(.xray-panel h3) {
+    font-size: 0.78rem;
+    margin: 0.8rem 0 0.3rem;
+    color: var(--muted);
+  }
+  :global(.xray-panel ul) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.25rem;
+  }
+  :global(.xray-panel .xray-bad) {
+    color: var(--danger);
+  }
+  :global(.xray-panel .xray-close) {
+    position: absolute;
+    right: 0.6rem;
+    top: 0.6rem;
+  }
+</style>
