@@ -4,6 +4,8 @@ import type { Lang } from '../../config';
 import { t } from '../../i18n/ui';
 import { routes, toolUrl } from '../../i18n/routes';
 import { TOOLS } from '../../lib/tools';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -11,6 +13,10 @@ const dict = t(lang);
 const other: Lang = lang === 'pt' ? 'en' : 'pt';
 
 const tools = TOOLS.map((tool) => ({ ...tool, ...dict.tools[tool.slug] }));
+// A demo do analisador de CSP analisa a CSP que este site envia (public/_headers).
+const csp = readFileSync(fileURLToPath(new URL('../../../public/_headers', import.meta.url)), 'utf8')
+  .split('\n').find((l) => l.trim().startsWith('Content-Security-Policy:'))
+  ?.split('Content-Security-Policy:')[1].trim() ?? '';
 ---
 
 <BaseLayout lang={lang} title={dict.tools.title} altUrl={routes.tools[other]} active="tools">
@@ -21,12 +27,15 @@ const tools = TOOLS.map((tool) => ({ ...tool, ...dict.tools[tool.slug] }));
 
   {/* O mesmo mosaico de glifos da Home, aqui com as 8 (4×2 em desktop) e o
      badge client-side/servidor no fundo de cada mosaico. */}
-  <div class="tool-tiles tool-tiles-index">
+  <div class="tool-tiles tool-tiles-index" id="tool-demos" data-csp={csp} data-words={JSON.stringify(dict.tools.demoWords)} data-xray="toolDemos" data-xray-chunk="tool-demos">
     {tools.map((tool) => (
       <a href={toolUrl(lang, tool.slug)}>
         <span class="glyph" aria-hidden="true">{tool.glyph}</span>
         <h2 class="name" data-vt={`tool-${tool.slug}`}>{tool.name}</h2>
         <span class="desc">{tool.desc}</span>
+        {/* Micro-demo: a lógica real da ferramenta com um vetor conhecido
+           (scripts/tool-demos.js). Espaço reservado: não há salto de layout. */}
+        <span class="demo mono" data-demo={tool.slug} aria-hidden="true"></span>
         <span class={`kind badge ${tool.kind === 'server' ? 'amber' : ''}`}>
           {tool.kind === 'server' ? dict.tools.serverBadge : dict.tools.clientBadge}
         </span>
@@ -37,6 +46,66 @@ const tools = TOOLS.map((tool) => ({ ...tool, ...dict.tools[tool.slug] }));
   <p class="note">{dict.tools.indexNote}</p>
 </BaseLayout>
 
+<script>
+  // Cada mosaico corre a sua demo uma vez: ao passar o rato ou focar (com
+  // rato), ou quando entra no ecrã (toque). O módulo com a lógica das
+  // ferramentas só se descarrega na primeira demo.
+  const root = document.getElementById('tool-demos');
+  if (root) {
+    const words = JSON.parse(root.dataset.words ?? '{}');
+    const csp = root.dataset.csp ?? '';
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const done = new Set<string>();
+    async function run(tile: HTMLElement) {
+      const out = tile.querySelector<HTMLElement>('[data-demo]');
+      const slug = out?.dataset.demo;
+      if (!out || !slug || done.has(slug)) return;
+      done.add(slug);
+      try {
+        const { demoLines } = await import('../../scripts/tool-demos.js');
+        const lines = await demoLines(slug, { csp, languages: [...navigator.languages], words });
+        if (!lines) return;
+        const els = lines.map((l: { text: string; tone: string }) => {
+          const e = document.createElement('span');
+          e.className = `l ${l.tone}`;
+          e.textContent = (l.tone === 'in' ? '$ ' : '→ ') + l.text;
+          return e;
+        });
+        out.replaceChildren(...els);
+        if (!still.matches) {
+          els.forEach((e: HTMLElement, i: number) => e.animate(
+            [{ opacity: 0, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }],
+            { duration: 200, delay: i * 140, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' },
+          ));
+        }
+      } catch {
+        done.delete(slug);
+      }
+    }
+    const tiles = [...root.querySelectorAll<HTMLElement>('a')];
+    if (fine.matches) {
+      for (const tile of tiles) {
+        let timer = 0;
+        const start = () => { timer = window.setTimeout(() => run(tile), 120); };
+        const stop = () => window.clearTimeout(timer);
+        tile.addEventListener('mouseenter', start);
+        tile.addEventListener('mouseleave', stop);
+        tile.addEventListener('focusin', () => run(tile));
+      }
+    } else {
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          io.unobserve(e.target);
+          run(e.target as HTMLElement);
+        }
+      }, { threshold: 0.6 });
+      for (const tile of tiles) io.observe(tile);
+    }
+  }
+</script>
+
 <style>
   .tool-tiles-index .name {
     margin: 0;
@@ -45,7 +114,32 @@ const tools = TOOLS.map((tool) => ({ ...tool, ...dict.tools[tool.slug] }));
   /* Badge sempre no fundo do mosaico: na mesma fila ficam alinhados mesmo
      com descrições de 1 e de 3 linhas. */
   .tool-tiles-index a {
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto auto 1fr auto auto;
+  }
+  .tool-tiles-index .demo {
+    display: block;
+    min-height: 2.7em;
+    margin-top: 0.6rem;
+    padding-top: 0.45rem;
+    border-top: 1px dashed var(--border);
+    font-size: 0.72rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .tool-tiles-index .demo :global(.l) {
+    display: block;
+  }
+  .tool-tiles-index .demo :global(.in) {
+    color: var(--muted);
+  }
+  .tool-tiles-index .demo :global(.out) {
+    color: var(--text);
+  }
+  .tool-tiles-index .demo :global(.ok) {
+    color: var(--accent);
+  }
+  .tool-tiles-index .demo :global(.bad) {
+    color: var(--accent-2);
   }
   .tool-tiles-index .kind {
     justify-self: start;
@@ -68,6 +162,7 @@ const tools = TOOLS.map((tool) => ({ ...tool, ...dict.tools[tool.slug] }));
   @media (max-width: 639px) {
     .tool-tiles-index a { grid-template-rows: none; }
     .tool-tiles-index .glyph { grid-row: 1 / span 3; }
-    .tool-tiles-index .kind { grid-column: 2; }
+    .tool-tiles-index .kind,
+    .tool-tiles-index .demo { grid-column: 2; }
   }
 </style>

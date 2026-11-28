@@ -10,6 +10,7 @@ import CspLint from '../tools/CspLint.astro';
 import Mirror from '../tools/Mirror.astro';
 import LinkGame from '../tools/LinkGame.astro';
 import PhishGame from '../tools/PhishGame.astro';
+import NetCounter from '../site/NetCounter.astro';
 import { type Lang } from '../../config';
 import { t } from '../../i18n/ui';
 import { routes, toolUrl } from '../../i18n/routes';
@@ -70,6 +71,7 @@ const kind = KIND[tool];
     <p class="intro">{meta.desc}</p>
   </div>
   <ToolComponent lang={lang} />
+  <NetCounter lang={lang} />
   <p class="note">{kind === 'server' ? `🛰️ ${dict.tools.serverNote}` : `🔒 ${dict.tools.clientSideNote}`}</p>
   <hr class="tool-hr" />
   <a href={routes.tools[lang]} class="mono">{dict.tools.back}</a>

@@ -82,3 +82,27 @@ export function formatBytes(bytes, locale) {
   if (bytes >= 1024 * 1024) return `${nf(1).format(bytes / 1024 / 1024)} MB`;
   return `${nf(bytes < 10 * 1024 ? 1 : 0).format(bytes / 1024)} KB`;
 }
+
+const DATA_INITIATORS = new Set(['fetch', 'xmlhttprequest', 'beacon']);
+
+/**
+ * Os pedidos que podem levar dados de quem visita (fetch, XHR, beacon) —
+ * não os ficheiros da página. Para o contador de cada ferramenta: numa
+ * ferramenta client-side a lista tem de vir vazia (ou só com o beacon de Web
+ * Vitals); nas que usam o servidor mostra exatamente o caminho pedido.
+ * → [{ path, initiator, sameOrigin }], por ordem de início.
+ */
+export function dataRequests(entries, origin) {
+  const out = [];
+  for (const e of Array.isArray(entries) ? entries : []) {
+    if (!e || !DATA_INITIATORS.has(e.initiatorType) || typeof e.name !== 'string') continue;
+    let url;
+    try {
+      url = new URL(e.name);
+    } catch {
+      continue;
+    }
+    out.push({ path: `${url.pathname}${url.search}`, initiator: e.initiatorType, sameOrigin: url.origin === origin, start: Number(e.startTime) || 0 });
+  }
+  return out.sort((a, b) => a.start - b.start).map(({ start, ...r }) => r);
+}

@@ -305,6 +305,8 @@ export const ui = {
         siteMap: 'mapa 3D: three.js, carregado quando a secção se aproxima',
         headerProof: 'curl -sI: um HEAD à própria página, sem biblioteca',
         breakIt: 'tenta partir isto: ataques reais contra esta página, travados pelo browser',
+        toolDemos: 'micro-demos: a lógica real de cada ferramenta com um vetor conhecido, carregada na primeira',
+        netCounter: 'contador de pedidos: Resource Timing, ao vivo',
         homelab: 'cena 3D: three.js, só depois do clique',
         globe: 'globo: canvas 2D, carregado quando aparece',
         video: 'vídeo: MP4 sem som, preload="none"',
@@ -793,6 +795,16 @@ export const ui = {
       clientBadge: 'client-side',
       serverBadge: 'requer servidor',
       serverNote: 'Esta ferramenta fala com o servidor do site (um Cloudflare Worker). O que é enviado, e porquê, está explicado acima.',
+      // Micro-demos do índice (scripts/tool-demos.js) e contador de pedidos
+      // de cada ferramenta (NetCounter.astro).
+      demoWords: {
+        thisSite: 'este site', directives: 'diretivas', bad: 'graves', warn: 'avisos',
+        sends: 'envia', keeps: 'guarda', homograph: 'homógrafo', subdomain: 'subdomínio enganador',
+        typosquat: 'imitação', legit: 'legítimo',
+      },
+      netLabel: 'Pedidos com dados desde que abriste esta página',
+      netNone: 'nenhum: tudo o que fazes aqui fica no teu browser',
+      netVitals: 'métricas de performance agregadas, sem dados teus (Web Vitals)',
       indexNote: 'client-side: nada sai do browser. Requer servidor: fala com o servidor do site (um Cloudflare Worker), e cada uma explica na sua página exatamente o que envia.',
       pwned: {
         name: 'Password comprometida?',
@@ -1555,6 +1567,8 @@ export const ui = {
         siteMap: '3D map: three.js, loaded as the section approaches',
         headerProof: 'curl -sI: a HEAD to this page, no library',
         breakIt: 'try to break this: real attacks against this page, stopped by the browser',
+        toolDemos: 'micro-demos: each tool\'s real logic on a known vector, loaded on the first one',
+        netCounter: 'request counter: Resource Timing, live',
         homelab: '3D scene: three.js, only after the click',
         globe: 'globe: 2D canvas, loaded when it appears',
         video: 'video: silent MP4, preload="none"',
@@ -2032,6 +2046,16 @@ export const ui = {
       clientBadge: 'client-side',
       serverBadge: 'needs server',
       serverNote: 'This tool talks to the site’s server (a Cloudflare Worker). What is sent, and why, is explained above.',
+      // Index micro-demos (scripts/tool-demos.js) and each tool's request
+      // counter (NetCounter.astro).
+      demoWords: {
+        thisSite: 'this site', directives: 'directives', bad: 'bad', warn: 'warnings',
+        sends: 'sends', keeps: 'keeps', homograph: 'homograph', subdomain: 'misleading subdomain',
+        typosquat: 'lookalike', legit: 'legit',
+      },
+      netLabel: 'Requests carrying data since you opened this page',
+      netNone: 'none: everything you do here stays in your browser',
+      netVitals: 'aggregate performance metrics, none of your data (Web Vitals)',
       indexNote: 'client-side: nothing leaves the browser. Needs server: talks to the site’s server (a Cloudflare Worker), and each one explains on its own page exactly what it sends.',
       pwned: {
         name: 'Has your password leaked?',
