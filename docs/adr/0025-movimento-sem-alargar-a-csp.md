@@ -98,4 +98,10 @@ repository.
 - **Every style these add lives in `global.css` or a component's own sheet,
   never a new render-blocking sheet on the home.** Each extra stylesheet cost
   ~150 ms of simulated mobile LCP, measured and reverted before merge.
-
+- **The third round follows the same rules:** "try to break this" (Evidence),
+  tool micro-demos and the request counter, the sweeping radar, the project
+  constellation and the star galaxy. Canvas 2D, SVG/SMIL and CSS only; no new
+  dependency and no CSP change. "Try to break this" deliberately calls the
+  sinks the CSP forbids, and only after a HEAD confirms the site's CSP is in
+  force. Its one `innerHTML` carries a justified `nosemgrep` for the
+  project's own rule.

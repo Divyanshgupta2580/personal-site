@@ -1,0 +1,75 @@
+---
+/**
+ * Contador de pedidos com dados (em cada ferramenta): quantos pedidos que
+ * podem levar dados teus (fetch, XHR, beacon) saíram desde que abriste a
+ * página, e para onde — ao vivo, via Resource Timing. Numa ferramenta
+ * client-side prova o "nada sai do browser" (só o beacon agregado de Web
+ * Vitals, identificado); nas que usam o servidor mostra o caminho exato
+ * (no pwned, os 5 caracteres do hash). Lógica em scripts/xray.js.
+ */
+import type { Lang } from '../../config';
+import { t } from '../../i18n/ui';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const d = t(lang).tools;
+---
+
+<div class="netc mono" id="net-counter" data-none={d.netNone} data-vitals={d.netVitals} data-xray="netCounter">
+  <p class="netc-head"><span class="netc-label">{d.netLabel}:</span> <b data-netc-n aria-live="polite">—</b></p>
+  <ul class="netc-list" data-netc-list></ul>
+</div>
+
+<script>
+  import { dataRequests } from '../../scripts/xray.js';
+
+  const root = document.getElementById('net-counter');
+  if (root && 'PerformanceObserver' in window) {
+    const n = root.querySelector<HTMLElement>('[data-netc-n]')!;
+    const list = root.querySelector<HTMLElement>('[data-netc-list]')!;
+    const render = () => {
+      const reqs = dataRequests(performance.getEntriesByType('resource'), location.origin);
+      n.textContent = String(reqs.length);
+      root.dataset.state = reqs.some((r) => !r.sameOrigin) ? 'third' : reqs.length ? 'some' : 'none';
+      list.replaceChildren(...(reqs.length ? reqs : [null]).map((r) => {
+        const li = document.createElement('li');
+        if (!r) li.textContent = root.dataset.none ?? '';
+        else li.textContent = r.path === '/api/vitals' ? `${r.initiator} ${r.path} · ${root.dataset.vitals}` : `${r.initiator} ${r.sameOrigin ? '' : '⚠ '}${r.path}`;
+        return li;
+      }));
+    };
+    render();
+    new PerformanceObserver(render).observe({ type: 'resource', buffered: true });
+  }
+</script>
+
+<style>
+  .netc {
+    margin: 1.2rem 0 0;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .netc[data-state='some'] {
+    border-left-color: var(--accent-2);
+  }
+  .netc[data-state='third'] {
+    border-left-color: var(--danger);
+  }
+  .netc p {
+    margin: 0;
+  }
+  .netc b {
+    color: var(--accent);
+    font-size: 0.9rem;
+  }
+  .netc-list {
+    list-style: none;
+    margin: 0.35rem 0 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+</style>

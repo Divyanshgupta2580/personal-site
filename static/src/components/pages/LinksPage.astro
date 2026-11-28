@@ -68,6 +68,21 @@ const slug = (name: string) =>
       </div>
     </div>
 
+    {/* Galáxia: os mesmos repositórios, desenhados a partir dos cartões
+       abaixo (links-galaxy.ts). Clicar num aglomerado usa estes filtros. */}
+    <figure class="gx" id="galaxy" data-xray="galaxy" data-xray-chunk="links-galaxy" data-legend={dict.links.galaxySize}
+      data-label={dict.links.galaxyLabel.replace('{n}', String(catalog.totalRepos)).replace('{c}', String(catalog.categories.length))} hidden>
+      <canvas class="gx-canvas" role="img"></canvas>
+      <div class="gx-tip mono" hidden></div>
+      <button type="button" class="btn ghost small gx-reset" hidden>{dict.links.galaxyReset}</button>
+      <figcaption class="gx-cap mono">
+        <span><i class="gx-sw sec" aria-hidden="true"></i>{dict.links.galaxySec}</span>
+        <span><i class="gx-sw ai" aria-hidden="true"></i>{dict.links.galaxyAi}</span>
+        <span><i class="gx-sw other" aria-hidden="true"></i>{dict.links.galaxyOther}</span>
+        <span>{dict.links.galaxyHint}</span>
+      </figcaption>
+    </figure>
+
     <div class="catalog-filters" role="group" aria-label={dict.links.title}>
       <button class="filter-chip active" data-cat="*">{dict.links.allCategories}</button>
       {catalog.categories.map((cat) => (
@@ -140,6 +155,28 @@ const slug = (name: string) =>
 </BaseLayout>
 
 <script>
+  // Galáxia: import() quando a figura se aproxima do ecrã.
+  {
+    const fig = document.getElementById('galaxy');
+    if (fig) {
+      fig.hidden = false;
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const nf = new Intl.NumberFormat(document.documentElement.lang === 'pt' ? 'pt-PT' : 'en-GB');
+      const io = new IntersectionObserver(async ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        try {
+          const { mountGalaxy } = await import('../links-galaxy');
+          const ok = mountGalaxy(fig, { still: () => still.matches, fmt: (n: number) => nf.format(n) });
+          if (!ok) { fig.hidden = true; return; }
+          fig.querySelector('canvas')!.setAttribute('aria-label', fig.dataset.label ?? '');
+        } catch {
+          fig.hidden = true;
+        }
+      }, { rootMargin: '300px 0px' });
+      io.observe(fig);
+    }
+  }
   // Pesquisa + filtro + ordenação + cap por categoria, tudo client-side sobre
   // o DOM já renderizado (índice de pesquisa pré-construído no build via
   // data-search).
@@ -237,6 +274,58 @@ const slug = (name: string) =>
      resto fica atrás de um clique, senão a página tem ~100 cartões visíveis
      de uma vez. O marcador nativo do <summary> é trocado pelo mesmo ▸/▾
      usado no accordion do Percurso (Sobre), para consistência visual. */
+  .gx {
+    position: relative;
+    margin: 0.4rem 0 1rem;
+  }
+  .gx[hidden] {
+    display: none;
+  }
+  .gx-canvas {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+  }
+  .gx-tip {
+    position: absolute;
+    z-index: 2;
+    width: 16rem;
+    padding: 0.35rem 0.5rem;
+    background: var(--bg-raise);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-size: 0.72rem;
+    color: var(--text);
+    pointer-events: none;
+  }
+  .gx-reset {
+    position: absolute;
+    left: 0.6rem;
+    top: 0.6rem;
+  }
+  .gx-reset[hidden] {
+    display: none;
+  }
+  .gx-cap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+    margin-top: 0.4rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .gx-sw {
+    display: inline-block;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    margin-right: 0.35rem;
+  }
+  .gx-sw.sec { background: var(--accent); }
+  .gx-sw.ai { background: var(--accent-2); }
+  .gx-sw.other { background: var(--accent-3); }
   .catalog-section > summary {
     cursor: pointer;
     list-style: none;

@@ -10,28 +10,19 @@ import CspLint from '../tools/CspLint.astro';
 import Mirror from '../tools/Mirror.astro';
 import LinkGame from '../tools/LinkGame.astro';
 import PhishGame from '../tools/PhishGame.astro';
+import NetCounter from '../site/NetCounter.astro';
 import { type Lang } from '../../config';
 import { t } from '../../i18n/ui';
 import { routes, toolUrl } from '../../i18n/routes';
+import { TOOLS, toolGroup, type ToolGroup } from '../../lib/tools';
 
 type ToolSlug =
   | 'subnets' | 'hashes' | 'passwords' | 'email-headers' | 'exif' | 'pwned' | 'csp' | 'mirror'
   | 'phishing' | 'link-game';
 
-// 'server': fala com o Worker (dynamic/) — mostra serverNote em vez de
-// clientSideNote no rodapé da página. Ver dynamic/PLAN.md.
-const KIND: Record<ToolSlug, 'client' | 'server'> = {
-  subnets: 'client',
-  hashes: 'client',
-  passwords: 'client',
-  'email-headers': 'client',
-  exif: 'client',
-  pwned: 'server',
-  csp: 'client',
-  mirror: 'server',
-  'link-game': 'client',
-  phishing: 'client',
-};
+// Onde corre (só no browser, com o Worker, ou é um jogo): a mesma fonte do
+// índice (lib/tools.ts). Ver dynamic/PLAN.md.
+const GROUP = Object.fromEntries(TOOLS.map((x) => [x.slug, toolGroup(x)])) as Record<ToolSlug, ToolGroup>;
 
 interface Props {
   lang: Lang;
@@ -55,7 +46,8 @@ const components = {
   phishing: PhishGame,
 } as const;
 const ToolComponent = components[tool];
-const kind = KIND[tool];
+const group = GROUP[tool];
+const badge = group === 'server' ? dict.tools.serverBadge : group === 'game' ? `${dict.tools.gameBadge} · ${dict.tools.clientBadge}` : dict.tools.clientBadge;
 ---
 
 <BaseLayout
@@ -68,9 +60,11 @@ const kind = KIND[tool];
   <div class="page-head">
     <h1 data-vt={`tool-${tool}`}>{meta.name}</h1>
     <p class="intro">{meta.desc}</p>
+    <p class={`tool-group-badge badge g-${group}`}>{badge}</p>
   </div>
   <ToolComponent lang={lang} />
-  <p class="note">{kind === 'server' ? `🛰️ ${dict.tools.serverNote}` : `🔒 ${dict.tools.clientSideNote}`}</p>
+  <NetCounter lang={lang} />
+  <p class="note">{group === 'server' ? `🛰️ ${dict.tools.serverNote}` : group === 'game' ? `🎯 ${dict.tools.gameNote}` : `🔒 ${dict.tools.clientSideNote}`}</p>
   <hr class="tool-hr" />
   <a href={routes.tools[lang]} class="mono">{dict.tools.back}</a>
 </BaseLayout>

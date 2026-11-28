@@ -4,6 +4,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import IntelSummary from '../IntelSummary.astro';
 import HomelabFlow from '../homelab/HomelabFlow.astro';
 import VideoExplainer from '../site/VideoExplainer.astro';
+import ScorerDemo from '../projects/ScorerDemo.astro';
+import ShellAttack from '../projects/ShellAttack.astro';
 import type { Lang } from '../../config';
 import { t } from '../../i18n/ui';
 import { routes } from '../../i18n/routes';
@@ -21,6 +23,9 @@ const { Content } = await render(project);
 const showIntel = project.id.slice(3) === 'threat-intel';
 // A demonstração da regra de segmentos só faz sentido no projeto Homelab.
 const showHomelabFlow = project.id.slice(3) === 'homelab';
+// Cada projeto tem a sua demonstração do que o artigo explica (o projeto
+// Este site é a página /este-site/, com a da CSP).
+const slug = project.id.slice(3);
 ---
 
 <BaseLayout
@@ -44,6 +49,8 @@ const showHomelabFlow = project.id.slice(3) === 'homelab';
     <Content />
   </article>
   {showHomelabFlow && <HomelabFlow lang={lang} />}
+  {slug === 'star-organizer' && <ScorerDemo lang={lang} />}
+  {showIntel && <ShellAttack lang={lang} />}
   {showIntel && (
     <section aria-labelledby="h-video">
       <div class="section-title"><h2 id="h-video">{dict.video.honeypotTitle}</h2></div>

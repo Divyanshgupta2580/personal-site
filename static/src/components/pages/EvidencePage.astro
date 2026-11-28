@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CtWatch from '../CtWatch.astro';
 import HeaderProof from '../site/HeaderProof.astro';
+import BreakIt from '../site/BreakIt.astro';
 import VideoExplainer from '../site/VideoExplainer.astro';
 import SiteLayers from '../SiteLayers.astro';
 import { SITE, SITE_URL, type Lang } from '../../config';
@@ -140,6 +141,8 @@ const scanners = [
       </table>
     </div>
   </section>
+
+  <BreakIt lang={lang} />
 
   <section aria-labelledby="h-ct">
     <div class="section-title">

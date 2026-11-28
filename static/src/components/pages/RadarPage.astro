@@ -29,6 +29,9 @@ const jsStrings = {
   emptyTab: s.emptyTab,
   unavailable: s.unavailable,
   newWindow: s.newWindow,
+  scopeLabel: s.scopeLabel,
+  scopeOlder: s.scopeOlder,
+  scopeRings: s.scopeRings,
 };
 ---
 
@@ -52,6 +55,18 @@ const jsStrings = {
     <p class="hp-fallback" id="radar-fallback" hidden></p>
 
     <div id="radar-body" hidden>
+      {/* Radar em varrimento: o mesmo conteúdo da lista, posicionado por
+         fonte e idade. Desenhado só depois de os dados chegarem. */}
+      <figure class="rs" id="radar-scope" data-xray="radarScope" data-xray-chunk="radar-scope-canvas" hidden>
+        <canvas class="rs-canvas" role="img"></canvas>
+        <div class="rs-tip mono" hidden></div>
+        <figcaption class="rs-cap mono">
+          <span><i class="rs-sw alert" aria-hidden="true"></i>{s.scopeAlert}</span>
+          <span><i class="rs-sw news" aria-hidden="true"></i>{s.scopeNews}</span>
+          <span>{s.scopeLegend}</span>
+          <span data-older></span>
+        </figcaption>
+      </figure>
       <Tabs tabs={tabs} label={s.tabsLabel}>
         {tabs.map((tab) => (
           <div slot={tab.id}>
@@ -72,6 +87,56 @@ const jsStrings = {
     letter-spacing: normal;
     vertical-align: middle;
     margin-left: 0.4rem;
+  }
+  .rs {
+    position: relative;
+    margin: 0 0 1.4rem;
+    display: grid;
+    justify-items: center;
+  }
+  .rs-canvas {
+    display: block;
+    /* O mesmo tamanho que radar-scope-canvas.ts calcula: o espaço fica
+       reservado antes de o módulo chegar (sem deslocar a lista). */
+    width: min(100%, 560px);
+    aspect-ratio: 1;
+    max-width: 100%;
+    touch-action: manipulation;
+  }
+  .rs-tip {
+    position: absolute;
+    z-index: 2;
+    width: 15rem;
+    padding: 0.35rem 0.5rem;
+    background: var(--bg-raise);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-size: 0.72rem;
+    color: var(--text);
+    pointer-events: none;
+  }
+  .rs-cap {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.3rem 1rem;
+    margin-top: 0.4rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .rs-sw {
+    display: inline-block;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    margin-right: 0.35rem;
+    vertical-align: -0.05em;
+  }
+  .rs-sw.alert {
+    background: var(--accent-2);
+  }
+  .rs-sw.news {
+    background: var(--accent);
   }
   .radar-updated {
     color: var(--muted);
@@ -232,6 +297,27 @@ const jsStrings = {
     }
   }
 
+  // Radar em varrimento: carregado com import() só quando há itens.
+  async function drawScope(doc: { items: RadarItem[]; sources: RadarSource[] }) {
+    const fig = document.getElementById('radar-scope');
+    if (!fig) return;
+    // Visível já (com o espaço reservado pelo CSS), não depois do import().
+    fig.hidden = false;
+    try {
+      const { mountScope } = await import('../radar-scope-canvas');
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const shown = mountScope(fig, doc, { fmtDate: (d: Date) => fmtDate.format(d), still: () => still.matches, ringLabels: S.scopeRings });
+      if (!shown) { fig.hidden = true; return; }
+      const alerts = doc.items.filter((i) => i.type === 'alert' && Date.now() - i.date.getTime() <= 30 * 86_400_000).length;
+      const news = doc.items.filter((i) => i.type === 'news' && Date.now() - i.date.getTime() <= 30 * 86_400_000).length;
+      fig.querySelector('canvas')!.setAttribute('aria-label', S.scopeLabel.replace('{alerts}', String(alerts)).replace('{news}', String(news)));
+      const older = doc.items.length - shown.count;
+      if (older > 0) fig.querySelector('[data-older]')!.textContent = S.scopeOlder.replace('{n}', String(older));
+    } catch {
+      fig.hidden = true;
+    }
+  }
+
   async function load() {
     let doc;
     try {
@@ -255,6 +341,7 @@ const jsStrings = {
       return;
     }
     renderItems(doc.items);
+    drawScope(doc);
     statusEl.hidden = true;
     bodyEl.hidden = false;
   }

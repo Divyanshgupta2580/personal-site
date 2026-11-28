@@ -49,3 +49,20 @@ test('formatBytes: KB com uma casa abaixo de 10 KB, MB a partir de 1 MiB', () =>
   assert.equal(formatBytes(1024 * 1024, 'en-GB'), '1 MB');
   assert.equal(formatBytes(0, 'en-GB'), '0 KB');
 });
+
+test('dataRequests: só fetch/XHR/beacon, com o caminho exato e por ordem', async () => {
+  const { dataRequests } = await import('../src/scripts/xray.js');
+  const r = dataRequests([
+    { name: `${O}/_astro/PwnedCheck.astro_astro_type_script_index_0_lang.x.js`, initiatorType: 'script', startTime: 10 },
+    { name: `${O}/api/pwned-range/5BAA6`, initiatorType: 'fetch', startTime: 900 },
+    { name: `${O}/api/vitals`, initiatorType: 'beacon', startTime: 400 },
+    { name: 'https://evil.example/x', initiatorType: 'xmlhttprequest', startTime: 950 },
+    { name: `${O}/video/ci-pipeline.mp4`, initiatorType: 'video', startTime: 20 },
+  ], O);
+  assert.deepEqual(r, [
+    { path: '/api/vitals', initiator: 'beacon', sameOrigin: true },
+    { path: '/api/pwned-range/5BAA6', initiator: 'fetch', sameOrigin: true },
+    { path: '/x', initiator: 'xmlhttprequest', sameOrigin: false },
+  ]);
+  assert.deepEqual(dataRequests(null, O), []);
+});
