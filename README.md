@@ -113,7 +113,7 @@ and the repository's conventions live in [`CLAUDE.md`](CLAUDE.md).
 - [`docs/releases.md`](docs/releases.md) — versioning, support window, and how to verify a release's signature
 - [`docs/cloudflare-deploy.md`](docs/cloudflare-deploy.md) — how deploy works (Pages + Workers Builds on push to `main`), incidents included
 - [`docs/security-headers.md`](docs/security-headers.md) — current header values, portable to nginx/Caddy
-- [`docs/dns-tls.md`](docs/dns-tls.md) — CAA, HTTPS redirect, HSTS preload, DNSSEC
+- [`docs/dns-tls.md`](docs/dns-tls.md) — CAA, HTTPS redirect, HSTS (preload deferred), DNSSEC
 - [`docs/catalog-sync.md`](docs/catalog-sync.md) — how the links catalog arrives (bot PR)
 - [`docs/intel-sync.md`](docs/intel-sync.md) — how the honeypot summary reaches the site (the Worker reads the sensor's `history.json`)
 - [`dynamic/worker/README.md`](dynamic/worker/README.md) — Worker endpoints, privacy, KV budget, local development
