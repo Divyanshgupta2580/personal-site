@@ -76,9 +76,10 @@ manual dispatch while it failed on every run, for two reasons fixed in
 `.clusterfuzzlite/` on 2026-10-01: the OSS-Fuzz compile step copied the
 base image's honggfuzz compiler wrappers into `$OUT`, where `run_fuzzers`
 took them for fuzz targets (the Dockerfile now deletes them), and
-Jazzer.js 4.x needs glibc 2.38 while the `run_fuzzers` image has 2.31
-(pinned to Jazzer.js 2.1.0, with its prebuild checked by SHA-256; Renovate
-holds the major). After four green manual runs in a row the weekly cron
+Jazzer.js 4.x needs glibc 2.38 while the `run_fuzzers` image had 2.31
+(pinned to Jazzer.js 2.1.0 until the OSS-Fuzz images moved to Ubuntu 24.04
+in December 2026; now on 4.0.0, whose prebuilds ship inside the npm
+package, see #211). After four green manual runs in a row the weekly cron
 came back. The ClusterFuzzLite images are still floating tags resolved
 inside Google's action, which this repo can't pin without forking it — an
 accepted residual risk, limited by the workflow having only
