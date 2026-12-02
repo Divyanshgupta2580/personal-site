@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright the personal-site contributors
+// SPDX-License-Identifier: MIT
+
 // Cloudflare Worker — backend das features de segurança do site (Bloco 3).
 // Um só Worker, um só namespace KV (chaves com prefixo). Serve:
 //   · /api/pwned-range         — relay k-anónimo do HIBP (cache 24h por prefixo)
@@ -592,7 +595,7 @@ export default {
       if (text === null) {
         return json({ error: 'payload_too_large' }, request, env, { status: 413 });
       }
-      let sample = null;
+      let sample;
       try {
         sample = normalizeVitals(JSON.parse(text));
       } catch {

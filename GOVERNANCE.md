@@ -55,10 +55,35 @@ policy is:
 The same review applies to installing a new GitHub App or third-party
 integration with write access to the repository.
 
+## Continuity
+
+If the maintainer is unavailable for an extended period or permanently,
+the project should be able to continue — or, at minimum, be archived or
+handed over cleanly — without anyone having to break into accounts.
+
+In place today:
+
+- **Code and history** are public and mirrored by every clone; anyone can
+  fork and continue the MIT-licensed code.
+- **How everything is wired** is documented here and in `docs/`
+  (`cloudflare-deploy.md`, `secrets.md`, `releases.md`), so a successor
+  would not depend on unwritten knowledge.
+
+**Not yet in place:** no one else can currently act on the repository,
+the Cloudflare account or the domain. The plan is to designate a GitHub
+**account successor** (Settings → Account → Successor) and give a
+trusted person **emergency access** to the infrastructure credentials
+through a password manager; this section will be updated when that is
+done.
+
+The project's bus factor is **1**: there is one person who can review
+and merge.
+
 ## Review of changes
 
 Every change reaches `main` through a pull request that passes the
-required checks (`docs/ci-cd.md`). As a single-maintainer project, the
+required checks (`docs/ci-cd.md`) and is reviewed against the
+[code review standards](docs/code-review.md). As a single-maintainer project, the
 maintainer's own pull requests have no second human reviewer: the
 ruleset lets the admin role bypass the approval for pull requests only
 (never a direct push). The automated reviewers (CodeRabbit, Copilot)

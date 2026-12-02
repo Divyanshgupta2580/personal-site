@@ -1,4 +1,7 @@
 // @ts-check
+// SPDX-FileCopyrightText: Copyright the personal-site contributors
+// SPDX-License-Identifier: MIT
+
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { SITE_URL } from './src/config.ts';
@@ -101,7 +104,11 @@ export default defineConfig({
       // lastmod global = data do build. Não há tracking de mtime por
       // página; isto sinaliza pelo menos que o sitemap foi gerado de
       // fresco em cada deploy, em vez de não ter lastmod nenhum.
-      lastmod: new Date(),
+      // Com SOURCE_DATE_EPOCH (release.yml) usa a data do commit, para o
+      // build ser reprodutível — mesma regra do builtAt em build-info.ts.
+      lastmod: /^\d+$/.test(process.env.SOURCE_DATE_EPOCH ?? '')
+        ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000)
+        : new Date(),
     }),
   ],
 });

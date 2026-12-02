@@ -32,6 +32,12 @@ Content rules (PT/EN pairs with the same filename, personal data only in
 file in `content/blog/pt/` and `content/blog/en/`, with `draft: true` until
 it's ready.
 
+## Good first issues
+
+Small, self-contained tasks for new contributors are labelled
+[`good first issue`](https://github.com/blindtk/personal-site/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+Comment on the issue before starting so work isn't duplicated.
+
 ## Reporting a bug
 
 Open an [Issue](https://github.com/blindtk/personal-site/issues) with:
@@ -43,13 +49,38 @@ Open an [Issue](https://github.com/blindtk/personal-site/issues) with:
 **Security vulnerabilities never go in a public Issue** — follow the
 process in [`.github/SECURITY.md`](.github/SECURITY.md).
 
+## Coding standards
+
+- **JavaScript** (`static/src/scripts/`, `static/public/js/`,
+  `dynamic/worker/`, tests): [ESLint's recommended rules](https://eslint.org/docs/latest/rules/)
+  (`eslint.config.mjs` in `static/` and `dynamic/worker/`), run with
+  `npm run lint`.
+- **TypeScript and `.astro` components**: TypeScript **strict** mode
+  (`static/tsconfig.json` extends `astro/tsconfigs/strict`), checked with
+  `npm run check`.
+- **Project conventions**: [`CLAUDE.md`](CLAUDE.md) — pure logic in
+  DOM-free modules, thin PT/EN routes, all UI strings in `i18n/ui.ts`, CSS
+  custom properties instead of literal colours.
+- **Security rules**: Semgrep's JS/TS rules plus the custom DOM-XSS rules
+  in `.semgrep/`; workflows must pass zizmor and actionlint.
+- **License headers**: every source file starts with
+  `SPDX-FileCopyrightText: Copyright the personal-site contributors` and
+  `SPDX-License-Identifier: MIT` in a comment
+  (`.github/scripts/check-spdx.mjs`).
+
+All of these are enforced in CI as required checks (`lint` and `check` in
+the `build`/`worker` jobs of `ci.yml`, Semgrep/zizmor in `security.yml`);
+a pull request that breaks them cannot be merged.
+
 ## Tests are part of the change
 
 Any change that adds or alters behaviour — a new tool, a new Worker
 endpoint, a bug fix, a change to parsing, sanitizing, rate-limit or
 aggregation logic — **must add or update tests** in the automated suites
 (`node --test` in `static/` and `dynamic/worker/`), with known vectors as
-the standard of proof (see `CLAUDE.md`, "Writing tests"). A bug fix comes
+the standard of proof (see `CLAUDE.md`, "Writing tests").
+`npm test` also measures coverage and fails if the modules under test
+drop below **90% of lines or 80% of branches**. A bug fix comes
 with a test that fails without the fix. Pure content and copy changes need
 no new tests. The suites run in CI on every pull request (`ci.yml`, see
 [`docs/ci-cd.md`](docs/ci-cd.md)) and must pass before merge.
@@ -99,7 +130,9 @@ maintainer's review and merge stands in for them.
    ```bash
    npx --yes -p @jazzer.js/core@4.0.0 jazzer .clusterfuzzlite/fuzz/sanitize_fuzz.js --sync -- -max_total_time=30 -dict=.clusterfuzzlite/fuzz/sanitize_fuzz.dict
    ```
-6. Open the Pull Request — the template
+6. Check your change against the [code review standards](docs/code-review.md)
+   — the same list the reviewer uses.
+7. Open the Pull Request — the template
    (`.github/pull_request_template.md`) guides what to include. CI
    (build, tests, static analysis) runs automatically; it has to pass
    before any merge.
