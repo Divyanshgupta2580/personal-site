@@ -64,7 +64,7 @@ process in [`.github/SECURITY.md`](.github/SECURITY.md).
    to confirm it still compiles and its contract checks still hold (same
    Jazzer.js version and dictionary as CI):
    ```bash
-   npx --yes -p @jazzer.js/core@2.1.0 jazzer .clusterfuzzlite/fuzz/sanitize_fuzz.js --sync -- -max_total_time=30 -dict=.clusterfuzzlite/fuzz/sanitize_fuzz.dict
+   npx --yes -p @jazzer.js/core@4.0.0 jazzer .clusterfuzzlite/fuzz/sanitize_fuzz.js --sync -- -max_total_time=30 -dict=.clusterfuzzlite/fuzz/sanitize_fuzz.dict
    ```
 6. Open the Pull Request — the template
    (`.github/pull_request_template.md`) guides what to include. CI
