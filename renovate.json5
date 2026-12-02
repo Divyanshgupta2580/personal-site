@@ -28,6 +28,13 @@
   // contra pacotes comprometidos publicados e retirados pouco depois.
   minimumReleaseAge: '3 days',
   // Refresca o package-lock.json uma vez por mês (apanha transitivas).
+  // O estado renovate/stability-days destes PRs fica sempre pendente: o
+  // refresh não tem data de publicação e o Renovate 44 trata isso como "ainda
+  // não tem 3 dias" (minimumReleaseAgeBehaviour: timestamp-required). Ao
+  // contrário dos digests (regra abaixo), aqui a janela importa: o refresh
+  // pode trazer versões npm transitivas publicadas há horas. Por isso não há
+  // exceção — não fazer merge no próprio dia 1; deixar o PR uns dias aberto
+  // para as versões que traz já terem idade quando entram.
   lockFileMaintenance: {
     enabled: true,
     schedule: ['before 8am on the first day of the month'],
@@ -78,13 +85,23 @@
       matchDepTypes: ['overrides'],
       rangeStrategy: 'bump',
     },
+    // Updates só de digest (mesma tag/versão, imagem nova: o testssl.sh:3.2
+    // do verify-tls.yml, ou uma GitHub Action fixada numa tag móvel como o
+    // `# v1` do clusterfuzzlite) não têm data de publicação no Renovate 44: o
+    // estado renovate/stability-days ficava pendente para sempre (#220, #240,
+    // #244 e #265 entraram assim). Um check que nunca fica verde não protege
+    // nada e habitua a ignorá-lo. O merge continua manual: antes do merge,
+    // confirmar a data da imagem (ex.: tag_last_pushed no Docker Hub).
+    {
+      matchUpdateTypes: ['digest'],
+      minimumReleaseAge: null,
+    },
     // As imagens base do OSS-Fuzz são reconstruídas upstream quase todos os
-    // dias, por isso o digest mais recente nunca tem 3 dias e o update fica
-    // para sempre em "Pending Status Checks" no Dependency Dashboard. Sem
-    // espera para estas (são do próprio Google/OSS-Fuzz; o ci-fuzzing.yml não
-    // corre em PRs, por isso corrê-lo à mão — workflow_dispatch — no branch
-    // do Renovate antes do merge); uma vez por mês chega, para não haver um
-    // PR por semana só de digest.
+    // dias — uma vez por mês chega, para não haver um PR por semana só de
+    // digest. A espera de 3 dias já fica desligada pela regra dos digests
+    // acima; mantém-se aqui explícita (são do próprio Google/OSS-Fuzz). O
+    // ci-fuzzing.yml não corre em PRs: corrê-lo à mão (workflow_dispatch) no
+    // branch do Renovate antes do merge.
     {
       matchDatasources: ['docker'],
       matchPackageNames: ['gcr.io/oss-fuzz-base/**'],
