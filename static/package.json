@@ -7,7 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check",
+    "check": "astro sync && tsc --noEmit --runExternalCode",
     "test": "node --test \"test/**/*.test.mjs\""
   },
   "dependencies": {
@@ -17,9 +17,9 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
+    "@astrojs/ts-content-mapper": "^0.2.0",
     "@types/three": "^0.187.0",
-    "typescript": "^6.0.3"
+    "typescript": "^7.1.0-beta"
   },
   "overrides": {
     "fast-uri": "^4.2.4",
